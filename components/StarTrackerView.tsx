@@ -30,6 +30,7 @@ import { HudControlPanel } from './hud/HudControlPanel';
 import DsnTelemetryPanel from './hud/DsnTelemetryPanel';
 import DeepSkySpectrumPanel from './hud/DeepSkySpectrumPanel';
 import { useProCoreConnection } from '@/lib/useProCoreConnection';
+import { useAttitudeSolverConnection } from '@/lib/useAttitudeSolverConnection';
 
 // The same real NASA ISS live feed already used by ISSFeedModal (the
 // header's "LIVE ISS" button) — reused here so the video is inline inside
@@ -424,6 +425,13 @@ export default function StarTrackerView({ onBack, onAskKali }: StarTrackerViewPr
   }, [skyFestOpen]);
 
   const { wsConnected: proCoreConnected, connectedSince: proCoreConnectedSince } = useProCoreConnection(skyFestOpen);
+  const {
+    wsConnected: attitudeSolverConnected,
+    latencyMs: attitudeSolverLatencyMs,
+    tick: attitudeTick,
+    sensorGain: attitudeSensorGain,
+    setSensorGain: setAttitudeSensorGain,
+  } = useAttitudeSolverConnection(skyFestOpen);
   const [sessionDurationSec, setSessionDurationSec] = useState<number | null>(null);
   useEffect(() => {
     if (!proCoreConnected || proCoreConnectedSince === null) {
@@ -1203,6 +1211,9 @@ onReady: (event: any) => {            event.target.setVolume(71);
                 latencyMs={quantumLatencyMs}
                 wsConnected={proCoreConnected}
                 sessionDurationSec={sessionDurationSec}
+                attitudeSolverConnected={attitudeSolverConnected}
+                attitudeSolverLatencyMs={attitudeSolverLatencyMs}
+                attitudeSolverMatchedCount={attitudeTick?.matchedCount}
               />
 
               {/* Phase 4 — HUD opacity is a real local preference; tracking
@@ -1215,6 +1226,9 @@ onReady: (event: any) => {            event.target.setVolume(71);
                 supportedTrackingRates={telescope.supportedTrackingRates}
                 onTrackingRateChange={telescope.setTrackingRate}
                 isTelescopeConnected={telescope.mode === 'connected' || telescope.mode === 'simulator'}
+                attitudeSolverConnected={attitudeSolverConnected}
+                attitudeSensorGain={attitudeSensorGain}
+                onAttitudeSensorGainChange={setAttitudeSensorGain}
               />
             </div>
 

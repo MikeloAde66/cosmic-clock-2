@@ -6,6 +6,44 @@ to Vercel, whose Node.js serverless functions don't ship a Python
 interpreter or `amazon-braket-sdk` — this service runs separately, and the
 Next.js API route (`app/api/ai-one-chat/route.ts`) calls it over HTTP.
 
+## Attitude solver (`/ws/attitude`) — unrelated to quantum circuits
+
+This service also hosts a second, unrelated feature: a real star-tracker
+attitude solver, in `star_catalog.py` and `attitude_solver.py`. It lives
+here only because this is the one Python/FastAPI service already deployed
+on Render — Vercel can't run this kind of numpy/scipy workload either.
+
+What it actually does, every tick:
+
+1. Projects a small real star catalog (~47 named bright stars,
+   `star_catalog.py`) into a simulated camera frame for a randomly
+   drifting "true" attitude (the drift rate follows the HUD's selected
+   TRACKING RATE: sidereal/solar/lunar/stopped).
+2. Adds centroid noise and occasionally an RSO (satellite) streak, with
+   both driven by the HUD's SENSOR GAIN slider — lower gain means more
+   noise and a better chance of a streak slipping through un-rejected.
+3. Rejects the RSO streak, then identifies which catalog stars are
+   actually present via real geometric pair-distance matching with
+   cross-pair voting (a simplified pyramid/triangle match) — this is a
+   genuine blind match, not told which star is which in advance.
+4. Solves attitude (quaternion + Euler roll/pitch/yaw) from >=2 identified
+   stars via Wahba's problem (SVD), same as a real flight star tracker.
+
+Connect with a WebSocket client to `wss://<this-service>/ws/attitude`.
+Send `{"tracking_rate": "sidereal" | "solar" | "lunar" | "stopped"}` and/or
+`{"sensor_gain": 0.0-1.0}` at any time to change the simulation; it streams
+back `{"type": "attitude_tick", solved, quaternion, euler_deg,
+matched_count, detections: [...]}` roughly every 1.5s. Unlike
+`/run-circuit`, this is **not** behind `QUANTUM_SERVICE_API_KEY` — it runs
+no user-supplied code and holds no secret, so the frontend
+(`lib/useAttitudeSolverConnection.ts`) connects to it directly from the
+browser via `NEXT_PUBLIC_QUANTUM_SERVICE_URL`.
+
+Precision note: the catalog's RA/Dec values are real but only
+approximate-degree precision — good enough to simulate realistic
+pattern-matching geometry, not navigation-grade. See the comment at the
+top of `star_catalog.py`.
+
 ## Local run
 
 ```bash

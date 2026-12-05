@@ -15,6 +15,18 @@ export interface SystemMetricsProps {
   wsConnected: boolean; // WebSocket active connection state
   sessionDurationSec: number | null; // Total elapsed session runtime in seconds
   serviceUrl?: string; // Optional microservice endpoint indicator (a label, not a measurement)
+  // Optional 4th gauge for the attitude solver's own, separate WebSocket
+  // (quantum-service's /ws/attitude — see useAttitudeSolverConnection).
+  // This is intentionally its own card rather than folded into the two
+  // above: the latency/endpoint card above describes a real but unrelated
+  // HTTP ping to kali-quantum-service's chat-tool endpoint, and the signal
+  // card describes star-tracker-pro-core's real but also unrelated mount
+  // telemetry WS. Giving the attitude solver its own labeled card is what
+  // keeps all three honestly distinguishable instead of reading as one
+  // system. Omit these props and this card simply doesn't render.
+  attitudeSolverConnected?: boolean;
+  attitudeSolverLatencyMs?: number | null;
+  attitudeSolverMatchedCount?: number;
 }
 
 export const SystemMetricsGauges: React.FC<SystemMetricsProps> = ({
@@ -22,7 +34,11 @@ export const SystemMetricsGauges: React.FC<SystemMetricsProps> = ({
   wsConnected,
   sessionDurationSec,
   serviceUrl = 'kali-quantum-service',
+  attitudeSolverConnected,
+  attitudeSolverLatencyMs,
+  attitudeSolverMatchedCount,
 }) => {
+  const showAttitudeSolverCard = attitudeSolverConnected !== undefined;
   // Format elapsed time into HH:MM:SS
   const formatTime = (totalSeconds: number | null) => {
     if (totalSeconds === null) return '--:--:--';
@@ -43,7 +59,7 @@ export const SystemMetricsGauges: React.FC<SystemMetricsProps> = ({
   };
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full text-cyan-400 font-mono mt-4">
+    <div className={`grid grid-cols-1 ${showAttitudeSolverCard ? 'md:grid-cols-4' : 'md:grid-cols-3'} gap-4 w-full text-cyan-400 font-mono mt-4`}>
 
       {/* 1. MICROSERVICE LATENCY METER */}
       <div className="bg-slate-900/80 border border-slate-800 rounded-lg p-4 flex flex-col justify-between">
@@ -140,6 +156,44 @@ export const SystemMetricsGauges: React.FC<SystemMetricsProps> = ({
           </span>
         </div>
       </div>
+
+      {/* 4. ATTITUDE SOLVER — real, separate WebSocket (quantum-service's
+          /ws/attitude). Only rendered when the caller actually has this
+          connection to report on. */}
+      {showAttitudeSolverCard && (
+        <div className="bg-slate-900/80 border border-slate-800 rounded-lg p-4 flex flex-col justify-between">
+          <div className="flex justify-between items-center text-xs tracking-wider text-slate-400">
+            <span>ATTITUDE SOLVER</span>
+            <span
+              className={`text-[10px] px-2 py-0.5 rounded font-semibold ${
+                attitudeSolverConnected
+                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                  : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+              }`}
+            >
+              {attitudeSolverConnected ? 'CONNECTED' : 'DISCONNECTED'}
+            </span>
+          </div>
+
+          <div className="my-auto py-2 flex items-center justify-between">
+            <span className="text-xs text-slate-300">
+              {attitudeSolverConnected
+                ? attitudeSolverMatchedCount && attitudeSolverMatchedCount >= 2
+                  ? `LOCKED — ${attitudeSolverMatchedCount} stars`
+                  : 'ACQUIRING…'
+                : 'NO SOLVER LINK'}
+            </span>
+            {attitudeSolverConnected && attitudeSolverLatencyMs !== null && attitudeSolverLatencyMs !== undefined && (
+              <span className="text-slate-400 text-[11px]">{attitudeSolverLatencyMs}ms/tick</span>
+            )}
+          </div>
+
+          <div className="text-[11px] border-t border-slate-800 pt-2 flex justify-between text-slate-400">
+            <span>PROTOCOL:</span>
+            <span className="text-cyan-400 font-semibold">WSS / JSON</span>
+          </div>
+        </div>
+      )}
 
     </div>
   );
