@@ -31,6 +31,7 @@ import DsnTelemetryPanel from './hud/DsnTelemetryPanel';
 import DeepSkySpectrumPanel from './hud/DeepSkySpectrumPanel';
 import { useProCoreConnection } from '@/lib/useProCoreConnection';
 import { useAttitudeSolverConnection } from '@/lib/useAttitudeSolverConnection';
+import AttitudeCmosPanel from './hud/AttitudeCmosPanel';
 
 // A real ISS interior tour — "ISS Tour: Kitchen, Bedrooms & The
 // Latrine" (https://www.youtube.com/watch?v=XkM_04Ch76E), verified before
@@ -363,6 +364,13 @@ export default function StarTrackerView({ onBack, onAskKali }: StarTrackerViewPr
   // catalog stars, just real Sun/Moon/planets/ISS) until the person
   // turns a sky-map mode on themselves.
   const [skyFocusMode, setSkyFocusMode] = useState<SkyFocusMode>('OFF');
+
+  // Radar (the existing sky dome) vs. the real attitude-solver CMOS view
+  // vs. both side by side. Defaults to Radar so nothing changes for
+  // anyone who never touches this toggle, and the attitude-solver socket
+  // (see the gating below) only opens once someone actually picks CMOS or
+  // Split.
+  const [skyViewMode, setSkyViewMode] = useState<'RADAR' | 'CMOS' | 'SPLIT'>('RADAR');
   const [skyMapsLoading, setSkyMapsLoading] = useState(false);
   const [skyMapsError, setSkyMapsError] = useState(false);
   const [constellationLines, setConstellationLines] = useState<ConstellationLine[] | null>(null);
@@ -426,17 +434,18 @@ export default function StarTrackerView({ onBack, onAskKali }: StarTrackerViewPr
   // it. Its own polling only ever starts once the user has actually pasted
   // a token (see useCloudMountAgent), so it stays idle for everyone else.
   const cloudMountAgent = useCloudMountAgent(true);
-  // Real attitude-solver WebSocket (quantum-service/attitude_solver.py) —
-  // gated to `skyMapViewMode !== 'OFF'` below (set once that toggle exists)
-  // rather than skyFestOpen, since the CMOS view is its own thing, not part
-  // of Sky Fest. See the toggle wiring further down for the final gate.
+  // Real attitude-solver WebSocket (quantum-service/attitude_solver.py).
+  // Gated on either Sky Fest being open (the small telemetry-card use,
+  // below) or the person actually having picked the CMOS/Split sky view
+  // (the new AttitudeCmosPanel use) — either one is a real reason to have
+  // it open, so this doesn't connect for everyone by default.
   const {
     wsConnected: attitudeSolverConnected,
     latencyMs: attitudeSolverLatencyMs,
     tick: attitudeTick,
     sensorGain: attitudeSensorGain,
     setSensorGain: setAttitudeSensorGain,
-  } = useAttitudeSolverConnection(skyFestOpen);
+  } = useAttitudeSolverConnection(skyFestOpen || skyViewMode !== 'RADAR');
   const [sessionDurationSec, setSessionDurationSec] = useState<number | null>(null);
   useEffect(() => {
     if (!proCoreConnected || proCoreConnectedSince === null) {
@@ -1088,6 +1097,31 @@ onReady: (event: any) => {            event.target.setVolume(71);
             instead of a tight cluster, more breathing room on wide
             viewports while still wrapping cleanly on narrow ones. */}
         <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+          {/* Radar (the existing dome) vs. the real attitude-solver CMOS
+              view vs. both. Connecting the solver's WebSocket only
+              happens once CMOS/Split is actually picked — see the hook
+              call above. */}
+          <div className="flex items-center overflow-hidden border rounded-full border-slate-700">
+            {(
+              [
+                ['RADAR', 'Radar Sky Map'],
+                ['CMOS', 'AI Optical CMOS'],
+                ['SPLIT', 'Split Dual View'],
+              ] as const
+            ).map(([mode, label]) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setSkyViewMode(mode)}
+                title={label}
+                className={`px-3 py-1 text-[10px] font-mono uppercase tracking-wide transition ${
+                  skyViewMode === mode ? 'bg-cyan-500/10 text-cyan-300' : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                {mode}
+              </button>
+            ))}
+          </div>
           <div ref={messierToggleRef} className="relative flex items-center">
             <Sparkles className="absolute w-3 h-3 pointer-events-none left-2.5 text-cyan-300" />
             <select
@@ -1358,6 +1392,13 @@ onReady: (event: any) => {            event.target.setVolume(71);
         <div
           className={`${mobilePanelsOpen ? 'hidden' : 'block'} space-y-6 overflow-y-auto flex-1 min-h-0 lg:contents`}
         >
+        {/* Radar (the dome, in its own bezel) and/or the real
+            attitude-solver CMOS view, per skyViewMode above. Side by side
+            at lg+ in Split; stacked below that since two square panels
+            can't both fit a phone's width. */}
+        <div className="flex flex-col items-start gap-4 lg:flex-row">
+        {(skyViewMode === 'RADAR' || skyViewMode === 'SPLIT') && (
+        <div className={skyViewMode === 'SPLIT' ? 'w-full lg:flex-1 lg:min-w-0' : 'w-full'}>
         {/* Lens bezel — a stylized camera/telescope frame around the sky
             dome, not true photorealism (that needs a real photographed
             texture, which doesn't exist and can't be generated here). The
@@ -1838,6 +1879,15 @@ onReady: (event: any) => {            event.target.setVolume(71);
               Select any object on the sky dome to view telemetry
             </div>
           )}
+        </div>
+        </div>
+        )}
+
+        {(skyViewMode === 'CMOS' || skyViewMode === 'SPLIT') && (
+          <div className={skyViewMode === 'SPLIT' ? 'w-full lg:flex-1 lg:min-w-0' : 'w-full'}>
+            <AttitudeCmosPanel tick={attitudeTick} connected={attitudeSolverConnected} latencyMs={attitudeSolverLatencyMs} />
+          </div>
+        )}
         </div>
 
         {/* Map key — only covers what's actually drawn above, nothing invented */}
