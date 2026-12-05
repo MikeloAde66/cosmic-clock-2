@@ -18,6 +18,13 @@ export interface HudControlPanelProps {
   supportedTrackingRates: TrackingRate[]; // presets this protocol/mode can actually command right now
   onTrackingRateChange: (rate: TrackingRate) => void;
   isTelescopeConnected: boolean;
+  // Real sensor gain for the attitude solver's synthetic star-field feed
+  // (quantum-service/attitude_solver.py over /ws/attitude) — optional so
+  // every existing caller keeps the previous "no camera/sensor pipeline"
+  // disabled state unless it's explicitly wired up.
+  attitudeSolverConnected?: boolean;
+  attitudeSensorGain?: number; // 0-1
+  onAttitudeSensorGainChange?: (gain: number) => void;
 }
 
 export const HudControlPanel: React.FC<HudControlPanelProps> = ({
@@ -27,6 +34,9 @@ export const HudControlPanel: React.FC<HudControlPanelProps> = ({
   supportedTrackingRates,
   onTrackingRateChange,
   isTelescopeConnected,
+  attitudeSolverConnected = false,
+  attitudeSensorGain,
+  onAttitudeSensorGainChange,
 }) => {
   return (
     <div className="bg-slate-900/80 border border-slate-800 rounded-lg p-4 font-mono text-cyan-400 mt-4 w-full space-y-4">
@@ -69,26 +79,37 @@ export const HudControlPanel: React.FC<HudControlPanelProps> = ({
         )}
       </div>
 
-      {/* SENSOR GAIN — permanently disabled. This app has no camera/sensor
-          pipeline (just RA/Dec mount position over LX200/NexStar), so there
-          is no real "gain" telemetry anywhere to wire this to. Left visible
-          but inert rather than fabricating a number, and rather than
-          deleting a control the design calls for. */}
+      {/* SENSOR GAIN — real now when the attitude solver's synthetic
+          star-field feed is connected (see useAttitudeSolverConnection):
+          this genuinely changes the simulated detector's noise level and
+          detection threshold server-side (quantum-service/attitude_solver.py),
+          which measurably changes how often the solver locks on. Falls
+          back to the previous honest disabled state when that connection
+          isn't present, rather than fabricating a number. */}
       <div>
         <div className="flex justify-between items-center text-[10px] text-slate-500 uppercase tracking-widest mb-1.5">
           <span>Sensor Gain</span>
-          <span className="text-slate-600">NO SENSOR LINK</span>
+          <span className={attitudeSolverConnected ? 'text-cyan-300' : 'text-slate-600'}>
+            {attitudeSolverConnected && attitudeSensorGain !== undefined
+              ? `${Math.round(attitudeSensorGain * 100)}%`
+              : 'NO SENSOR LINK'}
+          </span>
         </div>
         <input
           type="range"
-          disabled
-          value={0}
+          disabled={!attitudeSolverConnected}
+          value={attitudeSolverConnected && attitudeSensorGain !== undefined ? Math.round(attitudeSensorGain * 100) : 0}
           min={0}
           max={100}
-          readOnly
-          className="w-full accent-slate-600 opacity-40 cursor-not-allowed"
+          onChange={(e) => onAttitudeSensorGainChange?.(Number(e.target.value) / 100)}
+          readOnly={!attitudeSolverConnected}
+          className={`w-full ${attitudeSolverConnected ? 'accent-cyan-400' : 'accent-slate-600 opacity-40 cursor-not-allowed'}`}
         />
-        <p className="text-[9px] text-slate-600 mt-1">This build has no camera/sensor integration to report gain from.</p>
+        <p className="text-[9px] text-slate-600 mt-1">
+          {attitudeSolverConnected
+            ? 'Controls the attitude solver’s simulated detector noise/threshold — lower gain means fewer, noisier star detections.'
+            : 'This build has no camera/sensor integration to report gain from.'}
+        </p>
       </div>
 
       {/* HUD OPACITY — a real local UI preference, controls this HUD panel's

@@ -30,6 +30,7 @@ import { HudControlPanel } from './hud/HudControlPanel';
 import DsnTelemetryPanel from './hud/DsnTelemetryPanel';
 import DeepSkySpectrumPanel from './hud/DeepSkySpectrumPanel';
 import { useProCoreConnection } from '@/lib/useProCoreConnection';
+import { useAttitudeSolverConnection } from '@/lib/useAttitudeSolverConnection';
 
 // A real ISS interior tour — "ISS Tour: Kitchen, Bedrooms & The
 // Latrine" (https://www.youtube.com/watch?v=XkM_04Ch76E), verified before
@@ -425,6 +426,17 @@ export default function StarTrackerView({ onBack, onAskKali }: StarTrackerViewPr
   // it. Its own polling only ever starts once the user has actually pasted
   // a token (see useCloudMountAgent), so it stays idle for everyone else.
   const cloudMountAgent = useCloudMountAgent(true);
+  // Real attitude-solver WebSocket (quantum-service/attitude_solver.py) —
+  // gated to `skyMapViewMode !== 'OFF'` below (set once that toggle exists)
+  // rather than skyFestOpen, since the CMOS view is its own thing, not part
+  // of Sky Fest. See the toggle wiring further down for the final gate.
+  const {
+    wsConnected: attitudeSolverConnected,
+    latencyMs: attitudeSolverLatencyMs,
+    tick: attitudeTick,
+    sensorGain: attitudeSensorGain,
+    setSensorGain: setAttitudeSensorGain,
+  } = useAttitudeSolverConnection(skyFestOpen);
   const [sessionDurationSec, setSessionDurationSec] = useState<number | null>(null);
   useEffect(() => {
     if (!proCoreConnected || proCoreConnectedSince === null) {
@@ -1183,6 +1195,9 @@ onReady: (event: any) => {            event.target.setVolume(71);
                 latencyMs={quantumLatencyMs}
                 wsConnected={proCoreConnected}
                 sessionDurationSec={sessionDurationSec}
+                attitudeSolverConnected={attitudeSolverConnected}
+                attitudeSolverLatencyMs={attitudeSolverLatencyMs}
+                attitudeSolverMatchedCount={attitudeTick?.matchedCount}
               />
 
               {/* Phase 4 — HUD opacity is a real local preference; tracking
@@ -1195,6 +1210,9 @@ onReady: (event: any) => {            event.target.setVolume(71);
                 supportedTrackingRates={telescope.supportedTrackingRates}
                 onTrackingRateChange={telescope.setTrackingRate}
                 isTelescopeConnected={telescope.mode === 'connected' || telescope.mode === 'simulator'}
+                attitudeSolverConnected={attitudeSolverConnected}
+                attitudeSensorGain={attitudeSensorGain}
+                onAttitudeSensorGainChange={setAttitudeSensorGain}
               />
             </div>
 

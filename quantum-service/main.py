@@ -1,10 +1,13 @@
+import asyncio
 import os
+from dataclasses import asdict
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from quantum_braket import run_quantum_circuit_simulation
+from attitude_solver import AttitudeSolverSession
 
 app = FastAPI(
     title="Kali Quantum Circuit Service",
@@ -62,3 +65,63 @@ def run_circuit(payload: CircuitRequest, x_api_key: str | None = Header(default=
     if API_KEY and x_api_key != API_KEY:
         raise HTTPException(status_code=401, detail="Unauthorized")
     return run_quantum_circuit_simulation(payload.circuit_code, payload.target_qpu, payload.shots)
+
+
+# ---------- Star tracker attitude solver (WebSocket) ----------
+#
+# This is a genuinely separate feature from everything above — it has
+# nothing to do with quantum circuits. It lives in this service only
+# because this is the one Python/FastAPI service the app already has
+# deployed on Render; Vercel's Next.js functions can't run this kind of
+# numpy/scipy workload. See attitude_solver.py for what this actually
+# computes (it is a real synthetic-star-field -> centroid/RSO-reject ->
+# geometric star-ID -> Wahba/SVD attitude pipeline, not a stub).
+#
+# Unlike /run-circuit, this is NOT behind QUANTUM_SERVICE_API_KEY: it
+# executes no user-supplied code and exposes no secret, so it's safe for
+# the frontend to open directly from the browser.
+TICK_INTERVAL_SEC = 1.5
+
+
+@app.websocket("/ws/attitude")
+async def ws_attitude(websocket: WebSocket):
+    await websocket.accept()
+    session = AttitudeSolverSession()
+    await websocket.send_json({"type": "connected", "message": "Attitude solver stream started."})
+    try:
+        while True:
+            # Non-blocking check for a control message (tracking rate /
+            # sensor gain changes from the HUD) without holding up the
+            # tick loop if the client hasn't sent anything new.
+            try:
+                raw = await asyncio.wait_for(websocket.receive_json(), timeout=TICK_INTERVAL_SEC)
+                if isinstance(raw, dict):
+                    if "tracking_rate" in raw:
+                        session.set_tracking_rate(str(raw["tracking_rate"]))
+                    if "sensor_gain" in raw:
+                        session.set_sensor_gain(float(raw["sensor_gain"]))
+            except asyncio.TimeoutError:
+                pass
+
+            tick = session.step()
+            await websocket.send_json({
+                "type": "attitude_tick",
+                "solved": tick.solved,
+                "quaternion": tick.quaternion,
+                "euler_deg": tick.euler_deg,
+                "matched_count": tick.matched_count,
+                "tracking_rate": session.tracking_rate,
+                "sensor_gain": session.sensor_gain,
+                "detections": [
+                    {
+                        "label": d.label,
+                        "x": round(d.x, 2),
+                        "y": round(d.y, 2),
+                        "is_rso": d.is_rso,
+                        "confidence": round(d.confidence, 2),
+                    }
+                    for d in tick.detections
+                ],
+            })
+    except WebSocketDisconnect:
+        pass
