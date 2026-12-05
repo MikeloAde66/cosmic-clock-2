@@ -1,11 +1,9 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, CalendarClock, HelpCircle, LayoutGrid, Mic, Satellite, Sparkles, Sun as SunIcon, Telescope, Volume2, X } from 'lucide-react';
+import { ArrowLeft, CalendarClock, HelpCircle, LayoutGrid, Mic, Sparkles, Telescope, Volume2, X } from 'lucide-react';
 import { Body as AstroBody, Equator, Horizon, Illumination, Observer, SearchRiseSet } from 'astronomy-engine';
 import { localSiderealTime } from '@/lib/siderealTime';
-import { useIssTracker } from '@/lib/useIssTracker';
-import { describeKp, fetchLatestKp, type KpReading } from '@/lib/spaceWeather';
 import {
   lonToRaHours,
   loadConstellationLines,
@@ -33,18 +31,11 @@ import DsnTelemetryPanel from './hud/DsnTelemetryPanel';
 import DeepSkySpectrumPanel from './hud/DeepSkySpectrumPanel';
 import { useProCoreConnection } from '@/lib/useProCoreConnection';
 
-// The same real NASA ISS live feed already used by ISSFeedModal (the
-// header's "LIVE ISS" button) — reused here so the video is inline inside
-// Star Tracker's ISS layer instead of a separate popup elsewhere in the app.
-const ISS_STREAM_URL = 'https://www.youtube.com/embed/awQzjn72bI0';
-
 // A real ISS interior tour — "ISS Tour: Kitchen, Bedrooms & The
 // Latrine" (https://www.youtube.com/watch?v=XkM_04Ch76E), verified before
 // use. The one-time Space Media playlist seed below (first-ever-visit
-// only, see that effect's own comment) uses this specific video, not the
-// live ISS_STREAM_URL feed above — they're deliberately different: that
-// one is the real-time NASA stream for the ISS tracking layer, this is a
-// real recorded tour for Space Media's own default.
+// only, see that effect's own comment) uses this specific video — a real
+// recorded tour for Space Media's own default.
 const DEFAULT_SPACE_MEDIA_VIDEO_ID = 'XkM_04Ch76E';
 
 // Gunmetal "Tactile Industrial Metal and Cyan Lightwork" theme — the metal
@@ -191,7 +182,6 @@ function azAltToXY(azimuth: number, altitude: number, center: number, radius: nu
 type LocationStatus = 'requesting' | 'granted' | 'ip-fallback' | 'denied' | 'unavailable';
 type SelectedItem =
   | { kind: 'body'; body: SkyBody }
-  | { kind: 'iss' }
   | { kind: 'constellation'; id: string }
   | { kind: 'messier'; object: MessierObject }
   | null;
@@ -204,8 +194,7 @@ function selectionKey(item: SelectedItem): string | null {
   if (!item) return null;
   if (item.kind === 'body') return `body:${item.body.name}`;
   if (item.kind === 'messier') return `messier:${item.object.id}`;
-  if (item.kind === 'constellation') return `constellation:${item.id}`;
-  return 'iss';
+  return `constellation:${item.id}`;
 }
 
 // Fixed background stars/constellations have real RA/Dec already (unlike
@@ -368,12 +357,6 @@ export default function StarTrackerView({ onBack, onAskKali }: StarTrackerViewPr
   const [narrativeError, setNarrativeError] = useState('');
   const [voiceQuery, setVoiceQuery] = useState('');
   const narrativeAbortRef = useRef<AbortController | null>(null);
-
-  const [issLayerOn, setIssLayerOn] = useState(false);
-
-  const [spaceWeatherOn, setSpaceWeatherOn] = useState(false);
-  const [kp, setKp] = useState<KpReading | null>(null);
-  const [kpError, setKpError] = useState(false);
 
   // Sky Maps default to 'OFF' on request -- the lens opens bare (no
   // catalog stars, just real Sun/Moon/planets/ISS) until the person
@@ -631,24 +614,6 @@ onReady: (event: any) => {            event.target.setVolume(71);
     };
   }, [skyFocusMode, constellationLines]);
 
-  useEffect(() => {
-    if (!spaceWeatherOn) return;
-    let cancelled = false;
-    fetchLatestKp()
-      .then((data) => {
-        if (!cancelled) {
-          setKp(data);
-          setKpError(false);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setKpError(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [spaceWeatherOn]);
-
   const selectedObservatory = OBSERVATORIES.find((o) => o.id === selectedObservatoryId) ?? OBSERVATORIES[0];
   const isCustomObservatory = selectedObservatory.id !== 'local';
   // 'local' always uses the real, live-tracked coords — a preset
@@ -688,16 +653,6 @@ onReady: (event: any) => {            event.target.setVolume(71);
     }
     if (defaultBody) setSelected({ kind: 'body', body: defaultBody });
   }, [sky, status]);
-
-  // Real SGP4 propagation from a live CelesTrak TLE, not a REST position
-  // poll — enabled only while the layer is toggled on (see useIssTracker's
-  // own `enabled` param), so this app isn't fetching from CelesTrak or
-  // running propagation in the background for a feature no one has opened.
-  const issTracker = useIssTracker(
-    { latitude: effectiveCoords.lat, longitude: effectiveCoords.lon, altitudeKm: effectiveElevationKm },
-    1000,
-    issLayerOn
-  );
 
   const locationLabel = isCustomObservatory
     ? `${selectedObservatory.name} — ${effectiveCoords.lat.toFixed(2)}°, ${effectiveCoords.lon.toFixed(2)}° · Elev ${selectedObservatory.elevationMeters}m`
@@ -905,13 +860,6 @@ onReady: (event: any) => {            event.target.setVolume(71);
         `${formatLightYears(item.object.distanceLy)} away. In two or three sentences, what is it and why does it matter?`
       );
     }
-    if (item.kind === 'iss' && issTracker.telemetry) {
-      return (
-        `Tell me about the International Space Station — it's currently ${Math.round(issTracker.telemetry.rangeKm).toLocaleString()} km away, ` +
-        `orbiting at ${Math.round(issTracker.telemetry.altitudeKm)} km altitude at ${issTracker.telemetry.velocityKmS.toFixed(2)} km/s. ` +
-        `In two or three sentences, what's notable about it right now?`
-      );
-    }
     return null;
   };
 
@@ -1081,10 +1029,10 @@ onReady: (event: any) => {            event.target.setVolume(71);
         </button>
       </div>
 
-      <div className="relative z-10 w-full max-w-3xl mx-auto space-y-6 pointer-events-auto flex flex-col flex-1 min-h-0 lg:block lg:flex-none">
+      <div className="relative z-10 w-full max-w-3xl mx-auto space-y-6 pointer-events-auto flex flex-col flex-1 min-h-0 lg:block lg:flex-none lg:pb-32">
         {/* Panels screen (mobile/tablet) — header, toggles, telescope
-            panels, and the ISS/Space Weather/Sky Fest content blocks they
-            open. At lg+, `lg:contents` removes this div from the box tree
+            panels, and the Sky Fest content block they open. At lg+,
+            `lg:contents` removes this div from the box tree
             entirely, so every child below is laid out exactly as if it
             were still a direct child of the space-y-6 container above —
             byte-identical desktop spacing, nothing here changes it. Below
@@ -1128,26 +1076,6 @@ onReady: (event: any) => {            event.target.setVolume(71);
             instead of a tight cluster, more breathing room on wide
             viewports while still wrapping cleanly on narrow ones. */}
         <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
-          <button
-            type="button"
-            onClick={() => setIssLayerOn((v) => !v)}
-            className={`flex items-center gap-1.5 px-3 py-1 text-[10px] font-mono uppercase tracking-wide rounded-full border transition ${
-              issLayerOn ? 'border-cyan-400 bg-cyan-500/10 text-cyan-300' : 'border-slate-700 text-slate-400 hover:border-slate-500'
-            }`}
-          >
-            <Satellite className="w-3 h-3" />
-            ISS
-          </button>
-          <button
-            type="button"
-            onClick={() => setSpaceWeatherOn((v) => !v)}
-            className={`flex items-center gap-1.5 px-3 py-1 text-[10px] font-mono uppercase tracking-wide rounded-full border transition ${
-              spaceWeatherOn ? 'border-cyan-400 bg-cyan-500/10 text-cyan-300' : 'border-slate-700 text-slate-400 hover:border-slate-500'
-            }`}
-          >
-            <SunIcon className="w-3 h-3" />
-            Space Weather
-          </button>
           <div ref={messierToggleRef} className="relative flex items-center">
             <Sparkles className="absolute w-3 h-3 pointer-events-none left-2.5 text-cyan-300" />
             <select
@@ -1390,49 +1318,6 @@ onReady: (event: any) => {            event.target.setVolume(71);
           </div>
         )}
 
-        {spaceWeatherOn && (
-          <div className="px-3 py-2 border rounded-lg border-cyan-500/20 bg-black/30 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_8px_24px_-8px_rgba(0,0,0,0.5)] transition-[backdrop-filter,box-shadow] duration-300">
-            {kpError ? (
-              <p className="font-mono text-xs text-red-400">Space weather data unavailable right now.</p>
-            ) : kp ? (
-              <p className="font-mono text-xs text-cyan-100">
-                Planetary K-index: <span className="font-bold text-white">{kp.kp.toFixed(2)}</span> — {describeKp(kp.kp)}
-              </p>
-            ) : (
-              <p className="font-mono text-xs text-slate-500">Loading space weather…</p>
-            )}
-          </div>
-        )}
-
-        {issLayerOn && (
-          <div className="p-2 space-y-2 border rounded-lg border-cyan-500/20 bg-black/30 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_8px_24px_-8px_rgba(0,0,0,0.5)] transition-[backdrop-filter,box-shadow] duration-300">
-            {issTracker.error ? (
-              <p className="px-1 font-mono text-xs text-red-400">ISS position unavailable right now.</p>
-            ) : issTracker.telemetry ? (
-              <p className="px-1 font-mono text-xs text-cyan-100">
-                ISS is {issTracker.telemetry.elevation > 0 ? 'above your horizon' : 'below your horizon'} —{' '}
-                {compassDirection(issTracker.telemetry.azimuth)}
-                {issTracker.telemetry.elevation > 0 ? `, alt ${issTracker.telemetry.elevation.toFixed(0)}°` : ''} ·{' '}
-                {issTracker.telemetry.velocityKmS.toFixed(2)} km/s
-              </p>
-            ) : (
-              <p className="px-1 font-mono text-xs text-slate-500">Locating ISS…</p>
-            )}
-            {/* Inline live feed — the same real NASA stream the header's
-                "LIVE ISS" button opens, embedded here instead of a separate
-                popup so it's part of this view. */}
-            <div className="relative w-full overflow-hidden bg-black rounded aspect-video">
-              <iframe
-                className="absolute top-0 left-0 w-full h-full border-0"
-                src={ISS_STREAM_URL}
-                title="Live ISS HD Video Feed"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
-            </div>
-          </div>
-        )}
-
         {skyFocusMode !== 'OFF' && (skyMapsLoading || skyMapsError) && (
           <div className="px-3 py-2 border rounded-lg border-cyan-500/20 bg-black/30 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_8px_24px_-8px_rgba(0,0,0,0.5)] transition-[backdrop-filter,box-shadow] duration-300">
             {skyMapsError ? (
@@ -1598,74 +1483,8 @@ onReady: (event: any) => {            event.target.setVolume(71);
                   </div>
                 </>
               )}
-              {selected.kind === 'iss' && issTracker.telemetry && (
-                <>
-                  <div className="text-[9px] font-bold text-white font-mono">International Space Station</div>
-                  <div className="text-[8px] text-cyan-300/80 font-mono">
-                    {Math.round(issTracker.telemetry.rangeKm).toLocaleString()} km · {issTracker.telemetry.velocityKmS.toFixed(2)} km/s
-                  </div>
-                </>
-              )}
             </div>
           )}
-
-          {/* Kali voice bar — real speech-to-text (mic) or typed text, real
-              /api/ai-one-chat, spoken aloud. Free-form questions here are
-              independent of canvas selection (no target to zoom to), unlike
-              the automatic per-target narrative triggered by selection
-              above. Anchored over the bottom edge of the lens, per the
-              "directly on top of the canvas" placement. */}
-          <div
-            ref={askKaliBarRef}
-            className="absolute z-10 -translate-x-1/2 bottom-2 left-1/2 w-[92%] rounded-lg p-[3px]"
-            style={{ background: HOUSING_GRADIENT, boxShadow: HOUSING_SHADOW_SM }}
-          >
-          <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-[7px] bg-black/90 backdrop-blur-md">
-            {hasMicSupport && (
-              <button
-                type="button"
-                onClick={toggleListening}
-                title={isListening ? 'Stop listening' : 'Ask Kali by voice'}
-                className={`shrink-0 flex items-center justify-center w-6 h-6 rounded-full border ${
-                  isListening
-                    ? 'border-red-400 text-red-400 animate-pulse bg-red-500/10'
-                    : 'border-cyan-500/40 text-cyan-300 hover:border-cyan-400'
-                }`}
-              >
-                <Mic className="w-3 h-3" />
-              </button>
-            )}
-            <input
-              type="text"
-              value={voiceQuery}
-              onChange={(e) => setVoiceQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') submitVoiceQuery();
-              }}
-              placeholder={isListening ? 'Listening…' : KALI_GREETING}
-              className="flex-1 min-w-0 text-[10px] font-mono placeholder-slate-500 bg-transparent outline-none"
-              style={{ color: LIGHTWORK_GREEN }}
-            />
-            {isSpeaking && (
-              <button
-                type="button"
-                onClick={stopSpeaking}
-                title="Stop speaking"
-                className="flex items-center justify-center w-6 h-6 text-cyan-300 shrink-0 animate-pulse"
-              >
-                <Volume2 className="w-3.5 h-3.5" />
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={submitVoiceQuery}
-              disabled={!voiceQuery.trim() || isNarrating}
-              className="shrink-0 px-2 py-1 text-[9px] font-mono uppercase tracking-wide rounded text-cyan-950 bg-cyan-400 hover:bg-cyan-300 disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              {isNarrating ? '…' : 'Ask'}
-            </button>
-          </div>
-          </div>
 
           <div
             className="p-[3px] rounded-full"
@@ -1965,36 +1784,6 @@ onReady: (event: any) => {            event.target.setVolume(71);
                   </g>
                 );
               })}
-              {issLayerOn && issTracker.trajectory.length > 1 && (
-                <polyline
-                  points={issTracker.trajectory
-                    .map((p) => {
-                      const { x, y } = azAltToXY(p.azimuth, p.elevation, center, radius);
-                      return `${x},${y}`;
-                    })
-                    .join(' ')}
-                  fill="none"
-                  stroke="rgba(34,211,238,0.4)"
-                  strokeWidth={1}
-                  strokeDasharray="3 3"
-                  className="pointer-events-none"
-                />
-              )}
-              {issLayerOn && issTracker.telemetry && issTracker.telemetry.elevation > 0 && (
-                <g onClick={() => setSelected({ kind: 'iss' })} className="cursor-pointer">
-                  {(() => {
-                    const { x, y } = azAltToXY(issTracker.telemetry.azimuth, issTracker.telemetry.elevation, center, radius);
-                    return (
-                      <>
-                        <rect x={x - 4} y={y - 4} width={8} height={8} fill="#22d3ee" stroke="transparent" strokeWidth={8} />
-                        <text x={x} y={y - 10} textAnchor="middle" className="pointer-events-none fill-cyan-300" fontSize={9} fontFamily="monospace">
-                          ISS
-                        </text>
-                      </>
-                    );
-                  })()}
-                </g>
-              )}
               {(telescope.mode === 'connected' || telescope.mode === 'simulator') &&
                 telescope.position &&
                 (() => {
@@ -2055,11 +1844,6 @@ onReady: (event: any) => {            event.target.setVolume(71);
           {skyFocusMode === 'MESSIER' && (
             <span className="flex items-center gap-1.5">
               <span className="inline-block w-2 h-2 rotate-45 border border-purple-400 bg-purple-500/30" /> Messier object (hover for details, click for NASA archive)
-            </span>
-          )}
-          {issLayerOn && (
-            <span className="flex items-center gap-1.5">
-              <span className="inline-block w-2 h-2 bg-[#22d3ee]" /> ISS
             </span>
           )}
           {(telescope.mode === 'connected' || telescope.mode === 'simulator') && (
@@ -2136,19 +1920,6 @@ onReady: (event: any) => {            event.target.setVolume(71);
                   </div>
                 )}
               </>
-            ) : selected.kind === 'iss' ? (
-              issTracker.telemetry && (
-                <div className="space-y-1">
-                  <h3 className="text-lg font-bold text-white">International Space Station</h3>
-                  <p className="font-mono text-xs text-cyan-100">
-                    {compassDirection(issTracker.telemetry.azimuth)} ({issTracker.telemetry.azimuth.toFixed(1)}°) · altitude{' '}
-                    {issTracker.telemetry.elevation.toFixed(1)}°
-                  </p>
-                  <p className="font-mono text-xs text-cyan-100">Range {Math.round(issTracker.telemetry.rangeKm).toLocaleString()} km</p>
-                  <p className="font-mono text-xs text-cyan-100">Orbital altitude {Math.round(issTracker.telemetry.altitudeKm)} km</p>
-                  <p className="font-mono text-xs text-cyan-100">Velocity {issTracker.telemetry.velocityKmS.toFixed(2)} km/s</p>
-                </div>
-              )
             ) : selected.kind === 'messier' ? (
               <div className="space-y-1">
                 <h3 className="text-lg font-bold text-white">
@@ -2235,36 +2006,112 @@ onReady: (event: any) => {            event.target.setVolume(71);
         {/* End Tracker screen. */}
       </div>
 
-      {/* Mobile/tablet bottom tab bar — invisible at lg+ (both screens
-          already render together there via lg:contents above, so there's
-          nothing to switch between). The one persistent piece of chrome
-          on every mobile screen, same spirit as Kali being reachable from
-          anywhere: whichever screen is open, this is always reachable. */}
-      <div className="relative z-10 flex items-center gap-2 pt-3 mt-auto pointer-events-auto shrink-0 lg:hidden">
-        <button
-          type="button"
-          onClick={() => setMobilePanelsOpen(false)}
-          className={`flex items-center justify-center flex-1 gap-1.5 h-10 text-[11px] font-mono uppercase tracking-wide rounded border transition ${
-            !mobilePanelsOpen
-              ? 'border-cyan-400 bg-cyan-500/10 text-cyan-300'
-              : 'bg-slate-900/60 border-neutral-700 text-white/70 hover:border-neutral-500 hover:text-white'
-          }`}
-        >
-          <Telescope className="w-4 h-4" />
-          Tracker
-        </button>
-        <button
-          type="button"
-          onClick={() => setMobilePanelsOpen(true)}
-          className={`flex items-center justify-center flex-1 gap-1.5 h-10 text-[11px] font-mono uppercase tracking-wide rounded border transition ${
-            mobilePanelsOpen
-              ? 'border-cyan-400 bg-cyan-500/10 text-cyan-300'
-              : 'bg-slate-900/60 border-neutral-700 text-white/70 hover:border-neutral-500 hover:text-white'
-          }`}
-        >
-          <LayoutGrid className="w-4 h-4" />
-          Panels
-        </button>
+      {/* Bottom dock — docked to the bottom of the screen at every
+          breakpoint (not just mobile), per the direction to give Kali a
+          fixed home "reaching toward the user" instead of being anchored
+          to the edge of the sky dome. Below lg, this is a plain flex
+          sibling of the flex-1/min-h-0 Panels/Tracker wrapper above, so
+          flexbox itself reserves exactly its height and nothing overlaps
+          (same fix already proven for the old mobile tab bar — a `fixed`
+          overlay here would just float on top of whatever content is
+          currently scrolled into view instead of making room for itself).
+          At lg+, the surrounding wrapper goes back to natural block flow
+          and the whole page scrolls as one (root's own lg:overflow-y-auto),
+          so this instead becomes truly `fixed` to the viewport bottom —
+          that's what actually keeps it reachable while a tall desktop page
+          scrolls underneath it; `lg:pb-32` on the content wrapper above
+          reserves the matching clearance. The mobile Tracker/Panels
+          switcher rides along above the Ask Kali row, invisible at lg+
+          (both screens already render together there via lg:contents
+          above, so there's nothing to switch between); Ask Kali itself is
+          always visible, same spirit as Kali being reachable from
+          anywhere. */}
+      <div className="relative z-20 w-full shrink-0 mt-auto pointer-events-auto lg:fixed lg:inset-x-0 lg:bottom-0 lg:mt-0">
+        <div className="w-full max-w-3xl px-4 pt-2 pb-3 mx-auto space-y-2">
+          <div className="flex items-center gap-2 lg:hidden">
+            <button
+              type="button"
+              onClick={() => setMobilePanelsOpen(false)}
+              className={`flex items-center justify-center flex-1 gap-1.5 h-10 text-[11px] font-mono uppercase tracking-wide rounded border transition ${
+                !mobilePanelsOpen
+                  ? 'border-cyan-400 bg-cyan-500/10 text-cyan-300'
+                  : 'bg-slate-900/60 border-neutral-700 text-white/70 hover:border-neutral-500 hover:text-white'
+              }`}
+            >
+              <Telescope className="w-4 h-4" />
+              Tracker
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobilePanelsOpen(true)}
+              className={`flex items-center justify-center flex-1 gap-1.5 h-10 text-[11px] font-mono uppercase tracking-wide rounded border transition ${
+                mobilePanelsOpen
+                  ? 'border-cyan-400 bg-cyan-500/10 text-cyan-300'
+                  : 'bg-slate-900/60 border-neutral-700 text-white/70 hover:border-neutral-500 hover:text-white'
+              }`}
+            >
+              <LayoutGrid className="w-4 h-4" />
+              Panels
+            </button>
+          </div>
+
+          {/* Ask Kali — real speech-to-text (mic) or typed text, real
+              /api/ai-one-chat, spoken aloud. Free-form questions here are
+              independent of canvas selection (no target to zoom to),
+              unlike the automatic per-target narrative triggered by
+              selection elsewhere in this view. */}
+          <div
+            ref={askKaliBarRef}
+            className="rounded-lg p-[3px]"
+            style={{ background: HOUSING_GRADIENT, boxShadow: HOUSING_SHADOW_SM }}
+          >
+            <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-[7px] bg-black/90 backdrop-blur-md">
+              {hasMicSupport && (
+                <button
+                  type="button"
+                  onClick={toggleListening}
+                  title={isListening ? 'Stop listening' : 'Ask Kali by voice'}
+                  className={`shrink-0 flex items-center justify-center w-6 h-6 rounded-full border ${
+                    isListening
+                      ? 'border-red-400 text-red-400 animate-pulse bg-red-500/10'
+                      : 'border-cyan-500/40 text-cyan-300 hover:border-cyan-400'
+                  }`}
+                >
+                  <Mic className="w-3 h-3" />
+                </button>
+              )}
+              <input
+                type="text"
+                value={voiceQuery}
+                onChange={(e) => setVoiceQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') submitVoiceQuery();
+                }}
+                placeholder={isListening ? 'Listening…' : KALI_GREETING}
+                className="flex-1 min-w-0 text-[10px] font-mono placeholder-slate-500 bg-transparent outline-none"
+                style={{ color: LIGHTWORK_GREEN }}
+              />
+              {isSpeaking && (
+                <button
+                  type="button"
+                  onClick={stopSpeaking}
+                  title="Stop speaking"
+                  className="flex items-center justify-center w-6 h-6 text-cyan-300 shrink-0 animate-pulse"
+                >
+                  <Volume2 className="w-3.5 h-3.5" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={submitVoiceQuery}
+                disabled={!voiceQuery.trim() || isNarrating}
+                className="shrink-0 px-2 py-1 text-[9px] font-mono uppercase tracking-wide rounded text-cyan-950 bg-cyan-400 hover:bg-cyan-300 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                {isNarrating ? '…' : 'Ask'}
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Quick Start tour overlay — a spotlight cutout over the real target
