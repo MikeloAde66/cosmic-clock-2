@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, CalendarClock, HelpCircle, Mic, Satellite, Sparkles, Sun as SunIcon, Volume2, X } from 'lucide-react';
+import { ArrowLeft, CalendarClock, HelpCircle, LayoutGrid, Mic, Satellite, Sparkles, Sun as SunIcon, Telescope, Volume2, X } from 'lucide-react';
 import { Body as AstroBody, Equator, Horizon, Illumination, Observer, SearchRiseSet } from 'astronomy-engine';
 import { localSiderealTime } from '@/lib/siderealTime';
 import { useIssTracker } from '@/lib/useIssTracker';
@@ -392,6 +392,13 @@ export default function StarTrackerView({ onBack, onAskKali }: StarTrackerViewPr
   const [skyFestOpen, setSkyFestOpen] = useState(false);
   const telescope = useTelescopeConnection();
   const [skyFestTab, setSkyFestTab] = useState<'dsn' | 'deepsky' | 'media'>('media');
+  // Mobile/tablet only (below lg) — which of the two screens is showing.
+  // Irrelevant at lg+, where both render together exactly as before this
+  // existed (see the lg:contents wrappers around each group below). false
+  // (Tracker) is the default so the dome is what a phone/tablet visitor
+  // sees first, with real open space to drag it, instead of landing on a
+  // tall stack of toggles and panels with the dome scrolled off-screen.
+  const [mobilePanelsOpen, setMobilePanelsOpen] = useState(false);
   // Real local UI preference (Phase 4 HUD controls) — directly sets this
   // panel's own backdrop opacity below, nothing fabricated or hardware-linked.
   const [hudOpacity, setHudOpacity] = useState(1);
@@ -1020,7 +1027,7 @@ onReady: (event: any) => {            event.target.setVolume(71);
   }, [tourActive, tourStepIndex]);
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col w-full h-full p-4 overflow-y-auto bg-transparent pointer-events-none text-slate-100">
+    <div className="fixed inset-0 z-50 flex flex-col w-full h-full p-4 overflow-hidden lg:overflow-y-auto bg-transparent pointer-events-none text-slate-100">
       {/* No own background/Starfield here — this view is now mounted as a
           transparent HUD layer over StarTrackerProCanvas's WebGL starfield
           (see app/(standalone)/star-tracker/page.tsx), which replaces what
@@ -1050,9 +1057,42 @@ onReady: (event: any) => {            event.target.setVolume(71);
           <HelpCircle className="w-3.5 h-3.5" />
           Quick Start
         </button>
+
+        {/* Mobile/tablet only — lets a phone/tablet visitor jump straight
+            to Panels without hunting for the bottom tab bar; the bottom
+            bar (below) is the primary way to switch, this is a shortcut
+            from wherever the top bar is visible. Invisible at lg+. */}
+        <button
+          type="button"
+          onClick={() => setMobilePanelsOpen((v) => !v)}
+          className="flex items-center gap-1.5 h-8 px-3 ml-auto text-[11px] font-mono uppercase tracking-wide rounded border transition bg-slate-900/60 border-neutral-700 text-white/70 hover:border-neutral-500 hover:text-white hover:bg-white/10 lg:hidden"
+        >
+          {mobilePanelsOpen ? (
+            <>
+              <Telescope className="w-3.5 h-3.5" />
+              Tracker
+            </>
+          ) : (
+            <>
+              <LayoutGrid className="w-3.5 h-3.5" />
+              Panels
+            </>
+          )}
+        </button>
       </div>
 
-      <div className="relative z-10 w-full max-w-3xl mx-auto space-y-6 pointer-events-auto">
+      <div className="relative z-10 w-full max-w-3xl mx-auto space-y-6 pointer-events-auto flex flex-col flex-1 min-h-0 lg:block lg:flex-none">
+        {/* Panels screen (mobile/tablet) — header, toggles, telescope
+            panels, and the ISS/Space Weather/Sky Fest content blocks they
+            open. At lg+, `lg:contents` removes this div from the box tree
+            entirely, so every child below is laid out exactly as if it
+            were still a direct child of the space-y-6 container above —
+            byte-identical desktop spacing, nothing here changes it. Below
+            lg, it's its own scrollable pane, shown only when the Panels
+            tab is active, instead of being stacked inline above the dome. */}
+        <div
+          className={`${mobilePanelsOpen ? 'block' : 'hidden'} space-y-6 overflow-y-auto flex-1 min-h-0 lg:contents`}
+        >
         <div className="space-y-3">
           <div>
             <span className="text-[10px] font-mono tracking-widest uppercase text-cyan-400/80">Sky Above You</span>
@@ -1403,6 +1443,18 @@ onReady: (event: any) => {            event.target.setVolume(71);
           </div>
         )}
 
+        </div>
+        {/* End Panels screen. Tracker screen (mobile/tablet) — the dome
+            itself, its legend, and the selected-object detail panel.
+            Same lg:contents treatment as Panels above: inert at lg+, its
+            own full-height scrollable pane below lg, shown by default
+            (mobilePanelsOpen false) so a phone/tablet visitor's first
+            screen is the dome with real open space to drag it, not this
+            content competing with everything in Panels for the same
+            scroll area. */}
+        <div
+          className={`${mobilePanelsOpen ? 'hidden' : 'block'} space-y-6 overflow-y-auto flex-1 min-h-0 lg:contents`}
+        >
         {/* Lens bezel — a stylized camera/telescope frame around the sky
             dome, not true photorealism (that needs a real photographed
             texture, which doesn't exist and can't be generated here). The
@@ -2179,6 +2231,40 @@ onReady: (event: any) => {            event.target.setVolume(71);
             `visible` is still computed above and still used elsewhere
             (the dome markers) -- `belowHorizon` had no other use, so it
             was removed along with this list rather than left dead. */}
+        </div>
+        {/* End Tracker screen. */}
+      </div>
+
+      {/* Mobile/tablet bottom tab bar — invisible at lg+ (both screens
+          already render together there via lg:contents above, so there's
+          nothing to switch between). The one persistent piece of chrome
+          on every mobile screen, same spirit as Kali being reachable from
+          anywhere: whichever screen is open, this is always reachable. */}
+      <div className="relative z-10 flex items-center gap-2 pt-3 mt-auto pointer-events-auto shrink-0 lg:hidden">
+        <button
+          type="button"
+          onClick={() => setMobilePanelsOpen(false)}
+          className={`flex items-center justify-center flex-1 gap-1.5 h-10 text-[11px] font-mono uppercase tracking-wide rounded border transition ${
+            !mobilePanelsOpen
+              ? 'border-cyan-400 bg-cyan-500/10 text-cyan-300'
+              : 'bg-slate-900/60 border-neutral-700 text-white/70 hover:border-neutral-500 hover:text-white'
+          }`}
+        >
+          <Telescope className="w-4 h-4" />
+          Tracker
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobilePanelsOpen(true)}
+          className={`flex items-center justify-center flex-1 gap-1.5 h-10 text-[11px] font-mono uppercase tracking-wide rounded border transition ${
+            mobilePanelsOpen
+              ? 'border-cyan-400 bg-cyan-500/10 text-cyan-300'
+              : 'bg-slate-900/60 border-neutral-700 text-white/70 hover:border-neutral-500 hover:text-white'
+          }`}
+        >
+          <LayoutGrid className="w-4 h-4" />
+          Panels
+        </button>
       </div>
 
       {/* Quick Start tour overlay — a spotlight cutout over the real target
