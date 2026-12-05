@@ -21,6 +21,8 @@ import { MESSIER_OBJECTS, type MessierObject } from '@/lib/messierCatalog';
 import ObservatoryPicker, { OBSERVATORIES, type Observatory } from './ObservatoryPicker';
 import { useTelescopeConnection } from '@/lib/useTelescopeConnection';
 import TelescopeConnectPanel from './telescope/TelescopeConnectPanel';
+import CloudMountAgentPanel from './telescope/CloudMountAgentPanel';
+import { useCloudMountAgent } from '@/lib/useCloudMountAgent';
 import InfoTooltip from './InfoTooltip';
 import { useSpeechToText } from './useSpeechToText';
 import { TelemetryGauges } from './hud/TelemetryGauges';
@@ -424,6 +426,15 @@ export default function StarTrackerView({ onBack, onAskKali }: StarTrackerViewPr
   }, [skyFestOpen]);
 
   const { wsConnected: proCoreConnected, connectedSince: proCoreConnectedSince } = useProCoreConnection(skyFestOpen);
+  // Separate from `telescope` (useTelescopeConnection, Web Serial/Bluetooth
+  // to a mount plugged into this machine) — this is the local-agent/token
+  // path for a mount on the user's own network, reached via
+  // star-tracker-pro-core. Unlike useProCoreConnection above, this isn't
+  // gated to skyFestOpen: its panel sits beside TelescopeConnectPanel,
+  // outside the Sky Fest-only block, so it can be used independently of
+  // it. Its own polling only ever starts once the user has actually pasted
+  // a token (see useCloudMountAgent), so it stays idle for everyone else.
+  const cloudMountAgent = useCloudMountAgent(true);
   const [sessionDurationSec, setSessionDurationSec] = useState<number | null>(null);
   useEffect(() => {
     if (!proCoreConnected || proCoreConnectedSince === null) {
@@ -1145,8 +1156,9 @@ onReady: (event: any) => {            event.target.setVolume(71);
           </div>
         </div>
 
-        <div ref={telescopeConnectRef}>
+        <div ref={telescopeConnectRef} className="flex flex-wrap items-start gap-2">
           <TelescopeConnectPanel connection={telescope} />
+          <CloudMountAgentPanel connection={cloudMountAgent} />
         </div>
 
         {skyFestOpen && (
