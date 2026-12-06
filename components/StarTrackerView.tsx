@@ -2312,7 +2312,7 @@ onReady: (event: any) => {            event.target.setVolume(71);
           to { transform: rotate(360deg); }
         }
         .animate-radar-sweep {
-          animation: radar-sweep-spin 6s linear infinite;
+          animation: radar-sweep-spin 18s linear infinite;
         }
       `}</style>
     </div>
