@@ -1610,6 +1610,14 @@ onReady: (event: any) => {            event.target.setVolume(71);
                   "holographic" feel. Real azimuth convention (0=N,
                   90=E clockwise), same as the rest of this view. */}
               <g className="pointer-events-none">
+                <defs>
+                  {/* Sweep wedge gradient: solid at the leading edge,
+                      fading to nothing across ~28deg of trail. */}
+                  <linearGradient id="radarSweepGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor={LIGHTWORK_GREEN} stopOpacity={0} />
+                    <stop offset="100%" stopColor={LIGHTWORK_GREEN} stopOpacity={0.3} />
+                  </linearGradient>
+                </defs>
                 <circle cx={center} cy={center} r={azimuthRingR} fill="none" stroke={LIGHTWORK_GREEN} strokeOpacity={0.15} strokeWidth={4} />
                 <circle cx={center} cy={center} r={azimuthRingR} fill="none" stroke={LIGHTWORK_GREEN} strokeOpacity={0.5} strokeWidth={1} />
                 {Array.from({ length: 24 }).map((_, i) => {
@@ -1662,10 +1670,20 @@ onReady: (event: any) => {            event.target.setVolume(71);
                     </text>
                   );
                 })}
-                {/* Rotating highlight sweep removed on request — was purely
-                    decorative motion (not tied to any real value); the
-                    azimuth ring, tick marks and compass labels above it
-                    are untouched. */}
+                {/* Radar sweep: re-added on request. Same as before, this is
+                    purely decorative motion — a constant-speed CSS spin, not
+                    tied to any live value (no real-time scan is happening).
+                    Everything else in this ring (tick marks, compass labels,
+                    the azimuth ring itself) is unaffected and still reads
+                    real position data as it always did. */}
+                <g className="animate-radar-sweep" style={{ transformOrigin: `${center}px ${center}px` }}>
+                  <path
+                    d={`M ${center} ${center} L ${center} ${center - azimuthRingR} A ${azimuthRingR} ${azimuthRingR} 0 0 1 ${roundCoord(
+                      center + azimuthRingR * Math.sin((28 * Math.PI) / 180)
+                    )} ${roundCoord(center - azimuthRingR * Math.cos((28 * Math.PI) / 180))} Z`}
+                    fill="url(#radarSweepGradient)"
+                  />
+                </g>
               </g>
               {skyFocusMode !== 'OFF' &&
                 stars
@@ -2288,6 +2306,13 @@ onReady: (event: any) => {            event.target.setVolume(71);
         }
         .animate-tour-glow {
           animation: tour-glow 1.8s ease-in-out infinite;
+        }
+        @keyframes radar-sweep-spin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        .animate-radar-sweep {
+          animation: radar-sweep-spin 6s linear infinite;
         }
       `}</style>
     </div>
