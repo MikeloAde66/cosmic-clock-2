@@ -794,105 +794,219 @@ body {
 }
 
 /* -----------------------------------------------------------------------
-   Star Tracker ambient background (2026-12-06): a calm, slow backdrop for
-   the plain-black Star Tracker view (see the wrapper div in page.tsx).
-   Kept entirely separate from the reserved .star-tracker-drift-layer /
-   .star-tracker-sparkle-layer above -- those stay saved, untouched, for
-   the night-sky-photo treatment elsewhere. Brief: "calm, low-fatigue
-   visual presence... keep background motion slow, minimal, and
-   low-contrast -- reserve crisp motion feedback for deliberate user
-   actions." Three layers:
-   - .star-tracker-void-static: one element, a single stack of radial
-     gradients (same technique as the drift-layer above, just not
-     animated/tiled) -- a fixed, intentionally sparse scatter of
-     non-moving dots. Positions were generated once with a jittered-grid
-     layout (one star per grid cell, some cells skipped, jitter inside
-     each kept cell) specifically so they read as spread out rather than
-     randomly clustered, then baked in here -- not Math.random() at
-     runtime, so it never reshuffles or causes a hydration mismatch.
-   - .star-tracker-void-twinkle-layer holds a dozen or so
-     .star-tracker-void-twinkle dots that fade in and out slowly and
-     independently -- "a few blinking randomly everywhere, slowly".
-     9-17s cycles, staggered delays, moderate peak opacity.
-   - .star-tracker-void-warp-layer holds a dozen or so
-     .star-tracker-void-warp dots that drift slowly outward from the
-     center to the edges and fade out just before arriving, each at a
-     different angle and baked-in travel distance (--dx/--dy, in vmax)
-     -- "motion stars moving towards the screen... feeling of moving
-     forward". Long durations (30-55s) and low peak opacity (0.22-0.4)
-     keep this calm and in the background rather than a flashy
-     warp-speed effect; negative animation-delay values start each star
-     already mid-flight on mount instead of all bunched at center.
+   Star Tracker ambient background (2026-12-06, revised same day for a
+   livelier "deep sky" feel per the owner's second pass -- first version
+   was too subtle to notice at all). Kept entirely separate from the
+   reserved .star-tracker-drift-layer / .star-tracker-sparkle-layer
+   above -- those stay saved, untouched, for the night-sky-photo
+   treatment elsewhere. Brief (verbatim): "slow cascades of purples,
+   blues, even golden, faintly but noticeable... more stars... a lively
+   sky... if there's too much, we can dial it down." Four layers, back
+   to front:
+   - .star-tracker-void-nebula-layer holds four large, heavily blurred
+     .star-tracker-void-nebula-blob glows (purple / blue / gold / deep
+     indigo) that each slowly drift a short distance and breathe in
+     opacity on their own long cycle (85-150s) with a staggered negative
+     delay, so the color wash is always quietly shifting without any two
+     blobs ever moving in sync -- the "slow cascades" effect. Sits
+     behind everything else (z-index 0) and is deliberately oversized
+     (40-60vw per blob) and softened (blur + radial fade + low peak
+     opacity 0.10-0.16) so it reads as atmosphere, not as visible shapes.
+   - .star-tracker-void-static: one element, a single stack of ~137
+     radial gradients (same technique as the drift-layer above, just not
+     animated/tiled) -- a denser star scatter than the first pass, still
+     laid out on a jittered grid (one star per grid cell, ~22% of cells
+     skipped, jitter inside each kept cell) so it reads as a full, lively
+     sky rather than a cluster. A small fraction of stars are bigger and
+     brighter than the rest to suggest foreground depth. Baked in as
+     fixed values -- not random at runtime, so it never reshuffles or
+     causes a hydration mismatch.
+   - .star-tracker-void-twinkle-layer holds ~20 .star-tracker-void-twinkle
+     dots that fade in and out slowly and independently (8-16s cycles,
+     staggered delays, brighter peak than the first pass so they're
+     actually noticeable).
+   - .star-tracker-void-warp-layer holds ~24 .star-tracker-void-warp dots
+     drifting slowly outward from the center to the edges and fading out
+     just before arriving, each at a different angle and baked-in travel
+     distance (--dx/--dy, in vmax) -- "motion stars moving towards the
+     screen... feeling of moving forward". Faster and a bit brighter than
+     the first pass (22-40s, peak 0.32-0.58) so the forward motion
+     actually reads, while still slow enough to stay calm.
    ------------------------------------------------------------------- */
+.star-tracker-void-nebula-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.star-tracker-void-nebula-blob {
+  position: absolute;
+  border-radius: 9999px;
+  mix-blend-mode: screen;
+  opacity: var(--peak, 0.14);
+  animation-name: star-tracker-void-nebula-drift;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-duration: var(--dur, 110s);
+  animation-delay: var(--delay, 0s);
+  will-change: transform, opacity;
+}
+@keyframes star-tracker-void-nebula-drift {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+    opacity: calc(var(--peak, 0.14) * 0.5);
+  }
+  50% {
+    transform: translate(var(--dx, 5vw), var(--dy, -4vh)) scale(1.08);
+    opacity: var(--peak, 0.14);
+  }
+}
+
 .star-tracker-void-static {
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
   background-image:
-    radial-gradient(1.8px 1.8px at 69.2% 46.3%, rgba(255,255,255,0.39), transparent),
-    radial-gradient(1.3px 1.3px at 65.6% 92.4%, rgba(255,255,255,0.38), transparent),
-    radial-gradient(1.3px 1.3px at 43.3% 21.6%, rgba(255,255,255,0.56), transparent),
-    radial-gradient(1.5px 1.5px at 31.2% 84.4%, rgba(255,255,255,0.41), transparent),
-    radial-gradient(1.3px 1.3px at 21.3% 44.2%, rgba(255,255,255,0.53), transparent),
-    radial-gradient(1.2px 1.2px at 34.0% 30.5%, rgba(255,255,255,0.7), transparent),
-    radial-gradient(1.0px 1.0px at 50.1% 78.2%, rgba(255,255,255,0.34), transparent),
-    radial-gradient(1.4px 1.4px at 78.0% 58.4%, rgba(255,255,255,0.33), transparent),
-    radial-gradient(1.5px 1.5px at 13.0% 97.5%, rgba(255,255,255,0.69), transparent),
-    radial-gradient(1.7px 1.7px at 79.2% 27.6%, rgba(255,255,255,0.57), transparent),
-    radial-gradient(1.6px 1.6px at 50.2% 29.5%, rgba(255,255,255,0.34), transparent),
-    radial-gradient(2.0px 2.0px at 4.2% 18.4%, rgba(255,255,255,0.65), transparent),
-    radial-gradient(1.2px 1.2px at 85.1% 56.3%, rgba(255,255,255,0.67), transparent),
-    radial-gradient(1.6px 1.6px at 70.2% 54.7%, rgba(255,255,255,0.54), transparent),
-    radial-gradient(1.5px 1.5px at 66.3% 8.2%, rgba(255,255,255,0.61), transparent),
-    radial-gradient(1.3px 1.3px at 41.1% 65.0%, rgba(255,255,255,0.31), transparent),
-    radial-gradient(1.8px 1.8px at 79.6% 46.6%, rgba(255,255,255,0.42), transparent),
-    radial-gradient(1.9px 1.9px at 38.5% 59.1%, rgba(255,255,255,0.33), transparent),
-    radial-gradient(1.8px 1.8px at 59.0% 53.0%, rgba(255,255,255,0.61), transparent),
-    radial-gradient(1.5px 1.5px at 48.0% 68.6%, rgba(255,255,255,0.41), transparent),
-    radial-gradient(1.2px 1.2px at 88.4% 18.2%, rgba(255,255,255,0.52), transparent),
-    radial-gradient(1.3px 1.3px at 24.0% 54.0%, rgba(255,255,255,0.7), transparent),
-    radial-gradient(1.5px 1.5px at 96.3% 43.3%, rgba(255,255,255,0.35), transparent),
-    radial-gradient(1.6px 1.6px at 12.1% 5.0%, rgba(255,255,255,0.39), transparent),
-    radial-gradient(1.6px 1.6px at 48.5% 15.5%, rgba(255,255,255,0.39), transparent),
-    radial-gradient(1.1px 1.1px at 88.6% 96.4%, rgba(255,255,255,0.4), transparent),
-    radial-gradient(1.1px 1.1px at 50.9% 4.1%, rgba(255,255,255,0.67), transparent),
-    radial-gradient(1.8px 1.8px at 68.6% 31.0%, rgba(255,255,255,0.62), transparent),
-    radial-gradient(1.4px 1.4px at 39.2% 3.2%, rgba(255,255,255,0.47), transparent),
-    radial-gradient(1.7px 1.7px at 58.9% 95.5%, rgba(255,255,255,0.69), transparent),
-    radial-gradient(1.3px 1.3px at 38.7% 93.0%, rgba(255,255,255,0.64), transparent),
-    radial-gradient(1.4px 1.4px at 94.1% 78.9%, rgba(255,255,255,0.47), transparent),
-    radial-gradient(1.9px 1.9px at 48.8% 41.9%, rgba(255,255,255,0.48), transparent),
-    radial-gradient(1.1px 1.1px at 88.3% 69.1%, rgba(255,255,255,0.7), transparent),
-    radial-gradient(1.9px 1.9px at 15.5% 59.8%, rgba(255,255,255,0.64), transparent),
-    radial-gradient(1.2px 1.2px at 20.9% 93.6%, rgba(255,255,255,0.46), transparent),
-    radial-gradient(2.0px 2.0px at 20.3% 30.3%, rgba(255,255,255,0.41), transparent),
-    radial-gradient(1.4px 1.4px at 78.8% 80.9%, rgba(255,255,255,0.68), transparent),
-    radial-gradient(1.7px 1.7px at 61.8% 31.7%, rgba(255,255,255,0.36), transparent),
-    radial-gradient(1.6px 1.6px at 58.0% 22.3%, rgba(255,255,255,0.52), transparent),
-    radial-gradient(1.6px 1.6px at 5.9% 90.4%, rgba(255,255,255,0.5), transparent),
-    radial-gradient(2.0px 2.0px at 42.8% 28.7%, rgba(255,255,255,0.33), transparent),
-    radial-gradient(1.7px 1.7px at 75.6% 94.5%, rgba(255,255,255,0.39), transparent),
-    radial-gradient(1.2px 1.2px at 2.5% 34.2%, rgba(255,255,255,0.54), transparent),
-    radial-gradient(1.6px 1.6px at 23.4% 5.6%, rgba(255,255,255,0.51), transparent),
-    radial-gradient(1.7px 1.7px at 43.3% 79.0%, rgba(255,255,255,0.4), transparent),
-    radial-gradient(1.3px 1.3px at 49.4% 95.0%, rgba(255,255,255,0.43), transparent),
-    radial-gradient(1.5px 1.5px at 24.1% 78.0%, rgba(255,255,255,0.7), transparent),
-    radial-gradient(1.2px 1.2px at 70.9% 65.5%, rgba(255,255,255,0.41), transparent),
-    radial-gradient(1.9px 1.9px at 34.2% 9.1%, rgba(255,255,255,0.45), transparent),
-    radial-gradient(1.7px 1.7px at 2.7% 71.3%, rgba(255,255,255,0.54), transparent),
-    radial-gradient(1.0px 1.0px at 7.2% 82.4%, rgba(255,255,255,0.63), transparent),
-    radial-gradient(1.9px 1.9px at 76.2% 20.0%, rgba(255,255,255,0.35), transparent),
-    radial-gradient(1.6px 1.6px at 66.1% 78.3%, rgba(255,255,255,0.41), transparent),
-    radial-gradient(1.2px 1.2px at 96.0% 7.9%, rgba(255,255,255,0.55), transparent),
-    radial-gradient(1.9px 1.9px at 12.3% 18.7%, rgba(255,255,255,0.64), transparent),
-    radial-gradient(1.3px 1.3px at 93.2% 93.2%, rgba(255,255,255,0.3), transparent),
-    radial-gradient(1.3px 1.3px at 24.2% 69.8%, rgba(255,255,255,0.6), transparent),
-    radial-gradient(1.0px 1.0px at 86.6% 5.7%, rgba(255,255,255,0.33), transparent),
-    radial-gradient(1.5px 1.5px at 52.1% 59.3%, rgba(255,255,255,0.63), transparent),
-    radial-gradient(1.1px 1.1px at 14.1% 28.6%, rgba(255,255,255,0.42), transparent),
-    radial-gradient(1.9px 1.9px at 61.3% 46.0%, rgba(255,255,255,0.66), transparent),
-    radial-gradient(1.1px 1.1px at 57.5% 4.4%, rgba(255,255,255,0.61), transparent);
+    radial-gradient(1.1px 1.1px at 95.0% 39.1%, rgba(255,255,255,0.27), transparent),
+    radial-gradient(2.1px 2.1px at 57.2% 66.0%, rgba(255,255,255,0.56), transparent),
+    radial-gradient(1.0px 1.0px at 73.5% 41.6%, rgba(255,255,255,0.35), transparent),
+    radial-gradient(1.6px 1.6px at 71.3% 84.0%, rgba(255,255,255,0.39), transparent),
+    radial-gradient(2.1px 2.1px at 15.6% 92.8%, rgba(255,255,255,0.63), transparent),
+    radial-gradient(2.6px 2.6px at 42.1% 56.9%, rgba(255,255,255,0.71), transparent),
+    radial-gradient(2.2px 2.2px at 89.1% 32.1%, rgba(255,255,255,0.84), transparent),
+    radial-gradient(1.1px 1.1px at 11.0% 87.6%, rgba(255,255,255,0.3), transparent),
+    radial-gradient(1.1px 1.1px at 79.3% 13.8%, rgba(255,255,255,0.32), transparent),
+    radial-gradient(1.4px 1.4px at 4.5% 62.2%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(1.1px 1.1px at 16.7% 66.4%, rgba(255,255,255,0.26), transparent),
+    radial-gradient(1.4px 1.4px at 32.3% 85.0%, rgba(255,255,255,0.54), transparent),
+    radial-gradient(1.6px 1.6px at 84.1% 25.5%, rgba(255,255,255,0.36), transparent),
+    radial-gradient(1.0px 1.0px at 64.4% 21.0%, rgba(255,255,255,0.44), transparent),
+    radial-gradient(1.3px 1.3px at 48.6% 88.5%, rgba(255,255,255,0.49), transparent),
+    radial-gradient(1.4px 1.4px at 1.3% 14.7%, rgba(255,255,255,0.48), transparent),
+    radial-gradient(1.1px 1.1px at 65.5% 29.8%, rgba(255,255,255,0.49), transparent),
+    radial-gradient(1.6px 1.6px at 30.2% 58.4%, rgba(255,255,255,0.47), transparent),
+    radial-gradient(1.5px 1.5px at 39.2% 2.2%, rgba(255,255,255,0.49), transparent),
+    radial-gradient(1.3px 1.3px at 57.8% 43.0%, rgba(255,255,255,0.36), transparent),
+    radial-gradient(2.6px 2.6px at 47.1% 65.8%, rgba(255,255,255,0.74), transparent),
+    radial-gradient(1.5px 1.5px at 22.0% 89.1%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(1.0px 1.0px at 39.4% 84.8%, rgba(255,255,255,0.43), transparent),
+    radial-gradient(1.5px 1.5px at 2.1% 40.4%, rgba(255,255,255,0.36), transparent),
+    radial-gradient(1.1px 1.1px at 71.7% 68.7%, rgba(255,255,255,0.53), transparent),
+    radial-gradient(0.8px 0.8px at 96.9% 95.7%, rgba(255,255,255,0.38), transparent),
+    radial-gradient(0.9px 0.9px at 51.7% 83.2%, rgba(255,255,255,0.39), transparent),
+    radial-gradient(1.2px 1.2px at 41.6% 41.3%, rgba(255,255,255,0.42), transparent),
+    radial-gradient(1.0px 1.0px at 48.1% 20.2%, rgba(255,255,255,0.33), transparent),
+    radial-gradient(1.4px 1.4px at 23.1% 77.3%, rgba(255,255,255,0.52), transparent),
+    radial-gradient(1.2px 1.2px at 34.1% 5.3%, rgba(255,255,255,0.46), transparent),
+    radial-gradient(1.6px 1.6px at 2.9% 4.8%, rgba(255,255,255,0.46), transparent),
+    radial-gradient(1.2px 1.2px at 23.5% 7.4%, rgba(255,255,255,0.53), transparent),
+    radial-gradient(1.2px 1.2px at 79.6% 65.9%, rgba(255,255,255,0.27), transparent),
+    radial-gradient(1.4px 1.4px at 20.7% 38.2%, rgba(255,255,255,0.52), transparent),
+    radial-gradient(0.9px 0.9px at 57.9% 15.0%, rgba(255,255,255,0.51), transparent),
+    radial-gradient(1.1px 1.1px at 30.2% 66.4%, rgba(255,255,255,0.4), transparent),
+    radial-gradient(1.1px 1.1px at 55.3% 6.7%, rgba(255,255,255,0.4), transparent),
+    radial-gradient(1.4px 1.4px at 46.2% 39.0%, rgba(255,255,255,0.26), transparent),
+    radial-gradient(2.1px 2.1px at 72.1% 95.1%, rgba(255,255,255,0.74), transparent),
+    radial-gradient(1.4px 1.4px at 90.7% 65.4%, rgba(255,255,255,0.54), transparent),
+    radial-gradient(2.4px 2.4px at 76.4% 21.2%, rgba(255,255,255,0.63), transparent),
+    radial-gradient(1.5px 1.5px at 64.0% 67.7%, rgba(255,255,255,0.33), transparent),
+    radial-gradient(1.4px 1.4px at 82.8% 89.0%, rgba(255,255,255,0.28), transparent),
+    radial-gradient(0.9px 0.9px at 13.7% 51.2%, rgba(255,255,255,0.53), transparent),
+    radial-gradient(2.5px 2.5px at 72.5% 51.9%, rgba(255,255,255,0.57), transparent),
+    radial-gradient(1.2px 1.2px at 92.2% 40.6%, rgba(255,255,255,0.53), transparent),
+    radial-gradient(1.0px 1.0px at 20.9% 20.4%, rgba(255,255,255,0.28), transparent),
+    radial-gradient(1.0px 1.0px at 51.6% 29.0%, rgba(255,255,255,0.34), transparent),
+    radial-gradient(0.9px 0.9px at 16.8% 57.8%, rgba(255,255,255,0.35), transparent),
+    radial-gradient(2.4px 2.4px at 57.3% 93.9%, rgba(255,255,255,0.72), transparent),
+    radial-gradient(0.9px 0.9px at 51.8% 22.6%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(1.1px 1.1px at 52.8% 40.9%, rgba(255,255,255,0.4), transparent),
+    radial-gradient(1.5px 1.5px at 72.7% 34.9%, rgba(255,255,255,0.46), transparent),
+    radial-gradient(0.8px 0.8px at 16.2% 31.2%, rgba(255,255,255,0.29), transparent),
+    radial-gradient(0.9px 0.9px at 51.2% 97.0%, rgba(255,255,255,0.28), transparent),
+    radial-gradient(1.0px 1.0px at 29.6% 34.2%, rgba(255,255,255,0.32), transparent),
+    radial-gradient(1.2px 1.2px at 46.0% 31.6%, rgba(255,255,255,0.33), transparent),
+    radial-gradient(1.0px 1.0px at 98.9% 53.0%, rgba(255,255,255,0.54), transparent),
+    radial-gradient(2.1px 2.1px at 39.8% 30.9%, rgba(255,255,255,0.69), transparent),
+    radial-gradient(0.8px 0.8px at 9.4% 20.8%, rgba(255,255,255,0.33), transparent),
+    radial-gradient(1.8px 1.8px at 1.3% 31.2%, rgba(255,255,255,0.64), transparent),
+    radial-gradient(1.4px 1.4px at 64.5% 5.1%, rgba(255,255,255,0.45), transparent),
+    radial-gradient(1.1px 1.1px at 97.8% 7.0%, rgba(255,255,255,0.55), transparent),
+    radial-gradient(0.8px 0.8px at 76.6% 6.0%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(1.4px 1.4px at 29.8% 14.4%, rgba(255,255,255,0.29), transparent),
+    radial-gradient(1.4px 1.4px at 72.0% 4.6%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(1.4px 1.4px at 3.5% 25.2%, rgba(255,255,255,0.32), transparent),
+    radial-gradient(0.9px 0.9px at 44.8% 56.8%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(1.3px 1.3px at 28.4% 50.8%, rgba(255,255,255,0.4), transparent),
+    radial-gradient(1.2px 1.2px at 63.5% 42.8%, rgba(255,255,255,0.41), transparent),
+    radial-gradient(1.0px 1.0px at 60.1% 29.1%, rgba(255,255,255,0.27), transparent),
+    radial-gradient(1.4px 1.4px at 20.8% 60.6%, rgba(255,255,255,0.54), transparent),
+    radial-gradient(1.3px 1.3px at 3.1% 67.4%, rgba(255,255,255,0.48), transparent),
+    radial-gradient(1.9px 1.9px at 78.6% 41.8%, rgba(255,255,255,0.63), transparent),
+    radial-gradient(0.8px 0.8px at 35.4% 48.8%, rgba(255,255,255,0.27), transparent),
+    radial-gradient(1.3px 1.3px at 89.6% 14.7%, rgba(255,255,255,0.34), transparent),
+    radial-gradient(0.9px 0.9px at 84.4% 4.3%, rgba(255,255,255,0.52), transparent),
+    radial-gradient(0.8px 0.8px at 1.8% 80.3%, rgba(255,255,255,0.39), transparent),
+    radial-gradient(1.0px 1.0px at 67.0% 89.3%, rgba(255,255,255,0.31), transparent),
+    radial-gradient(0.9px 0.9px at 67.6% 93.6%, rgba(255,255,255,0.41), transparent),
+    radial-gradient(1.2px 1.2px at 61.4% 56.8%, rgba(255,255,255,0.52), transparent),
+    radial-gradient(1.2px 1.2px at 41.5% 93.7%, rgba(255,255,255,0.26), transparent),
+    radial-gradient(1.0px 1.0px at 26.0% 4.5%, rgba(255,255,255,0.29), transparent),
+    radial-gradient(0.8px 0.8px at 52.4% 57.9%, rgba(255,255,255,0.48), transparent),
+    radial-gradient(1.4px 1.4px at 73.4% 11.2%, rgba(255,255,255,0.52), transparent),
+    radial-gradient(1.6px 1.6px at 89.7% 3.7%, rgba(255,255,255,0.43), transparent),
+    radial-gradient(0.8px 0.8px at 40.0% 49.5%, rgba(255,255,255,0.28), transparent),
+    radial-gradient(1.0px 1.0px at 92.1% 57.7%, rgba(255,255,255,0.33), transparent),
+    radial-gradient(1.6px 1.6px at 46.9% 75.3%, rgba(255,255,255,0.52), transparent),
+    radial-gradient(1.6px 1.6px at 4.5% 50.8%, rgba(255,255,255,0.41), transparent),
+    radial-gradient(1.2px 1.2px at 54.1% 74.4%, rgba(255,255,255,0.48), transparent),
+    radial-gradient(2.5px 2.5px at 35.0% 66.8%, rgba(255,255,255,0.59), transparent),
+    radial-gradient(1.4px 1.4px at 9.3% 76.3%, rgba(255,255,255,0.54), transparent),
+    radial-gradient(1.2px 1.2px at 58.3% 51.0%, rgba(255,255,255,0.37), transparent),
+    radial-gradient(1.5px 1.5px at 7.9% 93.3%, rgba(255,255,255,0.4), transparent),
+    radial-gradient(1.2px 1.2px at 26.9% 88.9%, rgba(255,255,255,0.29), transparent),
+    radial-gradient(0.9px 0.9px at 33.0% 92.9%, rgba(255,255,255,0.32), transparent),
+    radial-gradient(1.4px 1.4px at 89.6% 95.9%, rgba(255,255,255,0.37), transparent),
+    radial-gradient(1.1px 1.1px at 90.2% 77.4%, rgba(255,255,255,0.27), transparent),
+    radial-gradient(1.2px 1.2px at 45.9% 7.5%, rgba(255,255,255,0.44), transparent),
+    radial-gradient(1.0px 1.0px at 79.7% 57.3%, rgba(255,255,255,0.37), transparent),
+    radial-gradient(1.5px 1.5px at 84.1% 71.1%, rgba(255,255,255,0.26), transparent),
+    radial-gradient(1.2px 1.2px at 94.8% 24.1%, rgba(255,255,255,0.43), transparent),
+    radial-gradient(1.5px 1.5px at 19.7% 94.8%, rgba(255,255,255,0.51), transparent),
+    radial-gradient(1.9px 1.9px at 36.4% 75.7%, rgba(255,255,255,0.71), transparent),
+    radial-gradient(1.3px 1.3px at 41.4% 16.4%, rgba(255,255,255,0.48), transparent),
+    radial-gradient(2.4px 2.4px at 65.4% 59.4%, rgba(255,255,255,0.62), transparent),
+    radial-gradient(0.9px 0.9px at 42.5% 69.1%, rgba(255,255,255,0.33), transparent),
+    radial-gradient(1.9px 1.9px at 3.7% 96.7%, rgba(255,255,255,0.71), transparent),
+    radial-gradient(1.3px 1.3px at 66.0% 49.3%, rgba(255,255,255,0.25), transparent),
+    radial-gradient(1.3px 1.3px at 71.0% 22.5%, rgba(255,255,255,0.52), transparent),
+    radial-gradient(1.6px 1.6px at 53.0% 11.9%, rgba(255,255,255,0.46), transparent),
+    radial-gradient(1.3px 1.3px at 89.8% 19.7%, rgba(255,255,255,0.38), transparent),
+    radial-gradient(1.0px 1.0px at 83.3% 32.9%, rgba(255,255,255,0.26), transparent),
+    radial-gradient(1.0px 1.0px at 83.7% 76.8%, rgba(255,255,255,0.49), transparent),
+    radial-gradient(1.6px 1.6px at 97.9% 86.4%, rgba(255,255,255,0.34), transparent),
+    radial-gradient(1.4px 1.4px at 79.5% 30.1%, rgba(255,255,255,0.34), transparent),
+    radial-gradient(1.0px 1.0px at 36.4% 31.8%, rgba(255,255,255,0.38), transparent),
+    radial-gradient(1.1px 1.1px at 66.3% 80.1%, rgba(255,255,255,0.31), transparent),
+    radial-gradient(1.8px 1.8px at 80.2% 75.0%, rgba(255,255,255,0.67), transparent),
+    radial-gradient(1.6px 1.6px at 36.1% 43.4%, rgba(255,255,255,0.53), transparent),
+    radial-gradient(1.4px 1.4px at 21.1% 66.2%, rgba(255,255,255,0.26), transparent),
+    radial-gradient(1.1px 1.1px at 60.1% 3.8%, rgba(255,255,255,0.3), transparent),
+    radial-gradient(1.6px 1.6px at 88.5% 85.0%, rgba(255,255,255,0.29), transparent),
+    radial-gradient(1.5px 1.5px at 42.7% 20.9%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(1.1px 1.1px at 46.6% 92.6%, rgba(255,255,255,0.53), transparent),
+    radial-gradient(0.8px 0.8px at 70.5% 58.2%, rgba(255,255,255,0.37), transparent),
+    radial-gradient(1.8px 1.8px at 29.5% 79.0%, rgba(255,255,255,0.57), transparent),
+    radial-gradient(1.5px 1.5px at 86.2% 48.5%, rgba(255,255,255,0.35), transparent),
+    radial-gradient(1.0px 1.0px at 8.4% 52.9%, rgba(255,255,255,0.46), transparent),
+    radial-gradient(2.4px 2.4px at 96.1% 30.4%, rgba(255,255,255,0.82), transparent),
+    radial-gradient(2.0px 2.0px at 53.7% 71.0%, rgba(255,255,255,0.69), transparent),
+    radial-gradient(1.0px 1.0px at 30.1% 43.8%, rgba(255,255,255,0.38), transparent),
+    radial-gradient(1.4px 1.4px at 15.6% 43.6%, rgba(255,255,255,0.47), transparent),
+    radial-gradient(1.1px 1.1px at 29.5% 24.5%, rgba(255,255,255,0.35), transparent),
+    radial-gradient(2.0px 2.0px at 46.3% 15.4%, rgba(255,255,255,0.78), transparent);
 }
 
 .star-tracker-void-twinkle-layer {
@@ -944,7 +1058,7 @@ body {
   animation-name: star-tracker-void-warp-fly;
   animation-timing-function: ease-in;
   animation-iteration-count: infinite;
-  animation-duration: var(--dur, 40s);
+  animation-duration: var(--dur, 32s);
   animation-delay: var(--delay, 0s);
   will-change: transform, opacity;
 }
@@ -954,10 +1068,10 @@ body {
     opacity: 0;
   }
   12% {
-    opacity: var(--peak, 0.3);
+    opacity: var(--peak, 0.4);
   }
   82% {
-    opacity: var(--peak, 0.3);
+    opacity: var(--peak, 0.4);
   }
   100% {
     transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.3);
@@ -966,9 +1080,13 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .star-tracker-void-nebula-blob,
   .star-tracker-void-twinkle,
   .star-tracker-void-warp {
     animation: none;
+  }
+  .star-tracker-void-nebula-blob {
+    opacity: calc(var(--peak, 0.14) * 0.7);
   }
   .star-tracker-void-twinkle {
     opacity: var(--peak, 0.5);
@@ -977,4 +1095,3 @@ body {
     display: none;
   }
 }
-

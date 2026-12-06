@@ -53,46 +53,76 @@ const STAR_TRACKER_SPARKLES = [
 ] as const;
 
 // New ambient background for the plain-black Star Tracker view
-// (2026-12-06): calm, slow, low-contrast by design -- see the long
-// comment above .star-tracker-void-static in globals.css for the full
-// rationale and how these numbers were generated. STAR_TRACKER_VOID_TWINKLES
-// drives the slow, independently-timed "a few blinking randomly
-// everywhere" dots; STAR_TRACKER_VOID_WARPS drives the slow outward
-// drift meant to read as gentle forward motion. Both are fixed arrays,
+// (2026-12-06, revised same day for a livelier "deep sky" feel -- first
+// pass was too subtle to notice at all). Calm and slow still, just more
+// present -- see the long comment above .star-tracker-void-nebula-layer
+// in globals.css for the full rationale and how these numbers were
+// generated. STAR_TRACKER_VOID_NEBULA drives four large, soft color
+// washes (purple/blue/gold/indigo) that slowly drift and breathe;
+// STAR_TRACKER_VOID_TWINKLES drives the independently-timed slow
+// blinking dots; STAR_TRACKER_VOID_WARPS drives the slow outward drift
+// meant to read as gentle forward motion. All three are fixed arrays,
 // not Math.random() per render, for the same reason as
 // STAR_TRACKER_SPARKLES above (no reshuffling, no hydration mismatch).
+const STAR_TRACKER_VOID_NEBULA = [
+  // Deep violet-purple, upper-left.
+  { top: '2%', left: '-12%', size: '50vw', color: 'rgba(147,51,234,0.9)', dur: 115, delay: -20, peak: 0.16, dx: '7vw', dy: '-4vh' },
+  // Sky blue, right side.
+  { top: '38%', left: '58%', size: '56vw', color: 'rgba(56,130,246,0.85)', dur: 135, delay: -70, peak: 0.14, dx: '-6vw', dy: '5vh' },
+  // Faint gold, lower-center.
+  { top: '68%', left: '18%', size: '42vw', color: 'rgba(234,179,8,0.75)', dur: 98, delay: -45, peak: 0.1, dx: '5vw', dy: '-3vh' },
+  // Deep indigo, broad wash behind everything.
+  { top: '18%', left: '22%', size: '64vw', color: 'rgba(76,29,149,0.85)', dur: 150, delay: -95, peak: 0.12, dx: '-5vw', dy: '4vh' },
+] as const;
+
 const STAR_TRACKER_VOID_TWINKLES = [
-  { top: '8.8%', left: '5.6%', size: 2.2, dur: 10.8, delay: 0.3, peak: 0.54 },
-  { top: '54.1%', left: '94.2%', size: 2.3, dur: 16.0, delay: 3.1, peak: 0.65 },
-  { top: '21.9%', left: '67.6%', size: 1.9, dur: 11.1, delay: 2.5, peak: 0.62 },
-  { top: '31.9%', left: '94.2%', size: 2.3, dur: 12.2, delay: 2.2, peak: 0.75 },
-  { top: '65.7%', left: '59.1%', size: 1.5, dur: 9.9, delay: 6.3, peak: 0.69 },
-  { top: '15.5%', left: '31.4%', size: 1.8, dur: 17.0, delay: 5.3, peak: 0.74 },
-  { top: '27.6%', left: '88.3%', size: 2.1, dur: 14.5, delay: 5.4, peak: 0.53 },
-  { top: '3.3%', left: '78.0%', size: 1.9, dur: 12.6, delay: 9.5, peak: 0.71 },
-  { top: '68.8%', left: '30.5%', size: 1.7, dur: 16.3, delay: 8.7, peak: 0.54 },
-  { top: '44.6%', left: '32.6%', size: 1.6, dur: 15.1, delay: 5.4, peak: 0.68 },
-  { top: '77.5%', left: '86.5%', size: 1.8, dur: 9.2, delay: 9.3, peak: 0.71 },
-  { top: '67.3%', left: '97.3%', size: 1.6, dur: 16.0, delay: 9.5, peak: 0.48 },
-  { top: '53.0%', left: '4.5%', size: 2.2, dur: 15.1, delay: 1.3, peak: 0.59 },
+  { top: '74.5%', left: '14.5%', size: 1.6, dur: 12.4, delay: 3.9, peak: 0.87 },
+  { top: '34.9%', left: '23.6%', size: 1.9, dur: 8.7, delay: 1.2, peak: 0.71 },
+  { top: '49.7%', left: '91.5%', size: 1.8, dur: 11.3, delay: 7.4, peak: 0.77 },
+  { top: '79.5%', left: '41.7%', size: 2.3, dur: 9.0, delay: 10.1, peak: 0.65 },
+  { top: '12.8%', left: '22.2%', size: 2.3, dur: 9.6, delay: 3.0, peak: 0.63 },
+  { top: '97.9%', left: '76.6%', size: 2.2, dur: 10.6, delay: 4.8, peak: 0.88 },
+  { top: '2.8%', left: '9.4%', size: 2.4, dur: 13.2, delay: 11.9, peak: 0.58 },
+  { top: '15.7%', left: '34.3%', size: 2.4, dur: 15.3, delay: 0.5, peak: 0.65 },
+  { top: '57.1%', left: '95.2%', size: 2.6, dur: 12.7, delay: 11.2, peak: 0.67 },
+  { top: '76.9%', left: '98.5%', size: 1.9, dur: 14.2, delay: 11.3, peak: 0.58 },
+  { top: '41.7%', left: '84.8%', size: 1.8, dur: 10.9, delay: 1.7, peak: 0.62 },
+  { top: '96.1%', left: '83.3%', size: 2.3, dur: 9.6, delay: 0.1, peak: 0.66 },
+  { top: '66.2%', left: '97.7%', size: 1.9, dur: 9.6, delay: 9.5, peak: 0.73 },
+  { top: '20.2%', left: '32.5%', size: 2.0, dur: 12.4, delay: 7.7, peak: 0.58 },
+  { top: '87.6%', left: '14.2%', size: 2.0, dur: 10.3, delay: 3.7, peak: 0.86 },
+  { top: '14.1%', left: '83.6%', size: 2.0, dur: 11.3, delay: 10.4, peak: 0.88 },
+  { top: '39.0%', left: '8.8%', size: 2.3, dur: 9.6, delay: 0.1, peak: 0.85 },
+  { top: '88.4%', left: '59.0%', size: 2.0, dur: 15.1, delay: 5.5, peak: 0.6 },
+  { top: '86.7%', left: '76.0%', size: 2.2, dur: 15.3, delay: 1.1, peak: 0.76 },
+  { top: '13.7%', left: '15.1%', size: 1.7, dur: 10.3, delay: 6.3, peak: 0.86 },
 ] as const;
 
 const STAR_TRACKER_VOID_WARPS = [
-  { dx: 46.2, dy: 1.0, dur: 49.2, delay: -28.4, size: 1.9, peak: 0.32 },
-  { dx: 39.3, dy: 22.3, dur: 36.9, delay: -0.2, size: 2.4, peak: 0.3 },
-  { dx: 29.1, dy: 32.8, dur: 34.9, delay: -23.1, size: 2.3, peak: 0.26 },
-  { dx: 18.0, dy: 39.2, dur: 43.9, delay: -33.8, size: 2.7, peak: 0.37 },
-  { dx: 3.4, dy: 45.7, dur: 44.7, delay: -35.1, size: 1.8, peak: 0.39 },
-  { dx: -26.1, dy: 42.2, dur: 47.3, delay: -9.1, size: 1.8, peak: 0.24 },
-  { dx: -38.6, dy: 29.8, dur: 40.3, delay: -10.9, size: 2.4, peak: 0.4 },
-  { dx: -45.0, dy: 17.8, dur: 37.5, delay: -5.2, size: 1.9, peak: 0.25 },
-  { dx: -47.9, dy: -9.1, dur: 36.1, delay: -27.1, size: 2.7, peak: 0.3 },
-  { dx: -36.1, dy: -35.7, dur: 31.1, delay: -0.0, size: 2.6, peak: 0.39 },
-  { dx: -18.8, dy: -52.3, dur: 33.7, delay: -17.3, size: 1.9, peak: 0.29 },
-  { dx: -13.7, dy: -46.1, dur: 51.7, delay: -38.0, size: 2.5, peak: 0.3 },
-  { dx: 15.9, dy: -55.0, dur: 51.9, delay: -23.1, size: 2.5, peak: 0.25 },
-  { dx: 34.7, dy: -45.8, dur: 42.7, delay: -19.5, size: 2.5, peak: 0.23 },
-  { dx: 46.4, dy: -18.7, dur: 48.8, delay: -41.1, size: 2.8, peak: 0.23 },
+  { dx: 50.3, dy: -6.9, dur: 36.5, delay: -1.2, size: 2.1, peak: 0.35 },
+  { dx: 54.5, dy: 24.1, dur: 30.7, delay: -29.1, size: 3.1, peak: 0.42 },
+  { dx: 41.9, dy: 32.8, dur: 36.8, delay: -30.9, size: 2.9, peak: 0.38 },
+  { dx: 41.8, dy: 39.1, dur: 36.9, delay: -30.1, size: 2.1, peak: 0.42 },
+  { dx: 24.2, dy: 42.5, dur: 24.2, delay: -18.2, size: 2.8, peak: 0.55 },
+  { dx: 21.3, dy: 47.5, dur: 35.6, delay: -34.2, size: 3.0, peak: 0.35 },
+  { dx: -1.8, dy: 51.9, dur: 33.3, delay: -23.1, size: 2.4, peak: 0.47 },
+  { dx: -12.6, dy: 52.4, dur: 30.0, delay: -16.8, size: 1.8, peak: 0.48 },
+  { dx: -23.0, dy: 40.1, dur: 35.7, delay: -7.9, size: 2.4, peak: 0.37 },
+  { dx: -30.8, dy: 31.3, dur: 24.3, delay: -13.8, size: 1.9, peak: 0.43 },
+  { dx: -37.1, dy: 21.2, dur: 33.5, delay: -30.7, size: 2.8, peak: 0.52 },
+  { dx: -41.6, dy: 11.0, dur: 31.1, delay: -19.3, size: 3.1, peak: 0.36 },
+  { dx: -59.4, dy: -7.4, dur: 35.2, delay: -6.5, size: 2.1, peak: 0.58 },
+  { dx: -57.2, dy: -15.2, dur: 38.5, delay: -32.1, size: 2.9, peak: 0.56 },
+  { dx: -45.0, dy: -17.6, dur: 35.6, delay: -29.9, size: 3.1, peak: 0.39 },
+  { dx: -27.9, dy: -34.8, dur: 31.0, delay: -2.5, size: 2.1, peak: 0.39 },
+  { dx: -23.8, dy: -41.4, dur: 22.7, delay: -18.6, size: 2.0, peak: 0.56 },
+  { dx: -11.5, dy: -57.0, dur: 25.0, delay: -5.4, size: 2.0, peak: 0.46 },
+  { dx: 2.3, dy: -48.4, dur: 37.7, delay: -16.8, size: 2.6, peak: 0.55 },
+  { dx: 7.4, dy: -59.4, dur: 33.3, delay: -20.2, size: 2.9, peak: 0.39 },
+  { dx: 33.5, dy: -40.3, dur: 28.5, delay: -6.7, size: 2.4, peak: 0.37 },
+  { dx: 32.8, dy: -27.6, dur: 36.8, delay: -27.5, size: 2.7, peak: 0.58 },
+  { dx: 47.5, dy: -25.5, dur: 27.6, delay: -27.6, size: 1.8, peak: 0.36 },
+  { dx: 48.6, dy: -10.9, dur: 31.2, delay: -3.3, size: 2.0, peak: 0.38 },
 ] as const;
 import Starfield from '@/components/Starfield';
 import FactChecker from '@/components/FactChecker';
@@ -713,20 +743,45 @@ useContextMenuShare();
           later.
 
           In its place, a new plain-black-friendly ambient background
-          (also 2026-12-06, see the long comment above
-          .star-tracker-void-static in globals.css): a sparse static star
-          scatter, a dozen or so slow independent twinkles, and a dozen or
-          so stars drifting slowly outward from center to suggest gentle
-          forward motion -- calm and low-contrast by design, not a flashy
-          loop, so it stays in the background during ordinary use.
-          StarTrackerView itself stays transparent/pointer-events-none by
-          design (see that component), so it sits cleanly on top with
-          nothing to change there. onAskKali omitted, same as the
-          standalone /star-tracker route — no real "hand off to Kali
-          chat" integration point exists at this call site yet. */}
+          (also 2026-12-06, revised same day for a livelier "deep sky"
+          feel -- see the long comment above .star-tracker-void-nebula-layer
+          in globals.css): four large, slow-drifting color washes behind
+          everything, a denser static star scatter, ~20 slow independent
+          twinkles, and ~24 stars drifting slowly outward from center to
+          suggest gentle forward motion -- still calm and low-contrast by
+          design, not a flashy loop, so it stays in the background during
+          ordinary use. StarTrackerView itself stays
+          transparent/pointer-events-none by design (see that component),
+          so it sits cleanly on top with nothing to change there.
+          onAskKali omitted, same as the standalone /star-tracker route —
+          no real "hand off to Kali chat" integration point exists at
+          this call site yet. */}
       <ISSFeedModal isOpen={isIssOpen} onClose={() => setIsIssOpen(false)} />
       {isStarTrackerOpen && (
         <div className="fixed inset-0 z-50 w-full h-screen overflow-hidden bg-black">
+          <div className="star-tracker-void-nebula-layer">
+            {STAR_TRACKER_VOID_NEBULA.map((b, i) => (
+              <div
+                key={i}
+                className="star-tracker-void-nebula-blob"
+                style={
+                  {
+                    top: b.top,
+                    left: b.left,
+                    width: b.size,
+                    height: b.size,
+                    background: `radial-gradient(circle, ${b.color}, transparent 70%)`,
+                    filter: 'blur(60px)',
+                    '--dur': `${b.dur}s`,
+                    '--delay': `${b.delay}s`,
+                    '--peak': b.peak,
+                    '--dx': b.dx,
+                    '--dy': b.dy,
+                  } as React.CSSProperties
+                }
+              />
+            ))}
+          </div>
           <div className="star-tracker-void-static" />
           <div className="star-tracker-void-twinkle-layer">
             {STAR_TRACKER_VOID_TWINKLES.map((s, i) => (
