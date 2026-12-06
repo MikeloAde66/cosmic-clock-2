@@ -51,6 +51,49 @@ const STAR_TRACKER_SPARKLES = [
   { top: '40%', left: '58%', size: 1.5, dur: 8, delay: 6, peak: 0.7 },
   { top: '70%', left: '40%', size: 2, dur: 9, delay: 0.4, peak: 0.9 },
 ] as const;
+
+// New ambient background for the plain-black Star Tracker view
+// (2026-12-06): calm, slow, low-contrast by design -- see the long
+// comment above .star-tracker-void-static in globals.css for the full
+// rationale and how these numbers were generated. STAR_TRACKER_VOID_TWINKLES
+// drives the slow, independently-timed "a few blinking randomly
+// everywhere" dots; STAR_TRACKER_VOID_WARPS drives the slow outward
+// drift meant to read as gentle forward motion. Both are fixed arrays,
+// not Math.random() per render, for the same reason as
+// STAR_TRACKER_SPARKLES above (no reshuffling, no hydration mismatch).
+const STAR_TRACKER_VOID_TWINKLES = [
+  { top: '8.8%', left: '5.6%', size: 2.2, dur: 10.8, delay: 0.3, peak: 0.54 },
+  { top: '54.1%', left: '94.2%', size: 2.3, dur: 16.0, delay: 3.1, peak: 0.65 },
+  { top: '21.9%', left: '67.6%', size: 1.9, dur: 11.1, delay: 2.5, peak: 0.62 },
+  { top: '31.9%', left: '94.2%', size: 2.3, dur: 12.2, delay: 2.2, peak: 0.75 },
+  { top: '65.7%', left: '59.1%', size: 1.5, dur: 9.9, delay: 6.3, peak: 0.69 },
+  { top: '15.5%', left: '31.4%', size: 1.8, dur: 17.0, delay: 5.3, peak: 0.74 },
+  { top: '27.6%', left: '88.3%', size: 2.1, dur: 14.5, delay: 5.4, peak: 0.53 },
+  { top: '3.3%', left: '78.0%', size: 1.9, dur: 12.6, delay: 9.5, peak: 0.71 },
+  { top: '68.8%', left: '30.5%', size: 1.7, dur: 16.3, delay: 8.7, peak: 0.54 },
+  { top: '44.6%', left: '32.6%', size: 1.6, dur: 15.1, delay: 5.4, peak: 0.68 },
+  { top: '77.5%', left: '86.5%', size: 1.8, dur: 9.2, delay: 9.3, peak: 0.71 },
+  { top: '67.3%', left: '97.3%', size: 1.6, dur: 16.0, delay: 9.5, peak: 0.48 },
+  { top: '53.0%', left: '4.5%', size: 2.2, dur: 15.1, delay: 1.3, peak: 0.59 },
+] as const;
+
+const STAR_TRACKER_VOID_WARPS = [
+  { dx: 46.2, dy: 1.0, dur: 49.2, delay: -28.4, size: 1.9, peak: 0.32 },
+  { dx: 39.3, dy: 22.3, dur: 36.9, delay: -0.2, size: 2.4, peak: 0.3 },
+  { dx: 29.1, dy: 32.8, dur: 34.9, delay: -23.1, size: 2.3, peak: 0.26 },
+  { dx: 18.0, dy: 39.2, dur: 43.9, delay: -33.8, size: 2.7, peak: 0.37 },
+  { dx: 3.4, dy: 45.7, dur: 44.7, delay: -35.1, size: 1.8, peak: 0.39 },
+  { dx: -26.1, dy: 42.2, dur: 47.3, delay: -9.1, size: 1.8, peak: 0.24 },
+  { dx: -38.6, dy: 29.8, dur: 40.3, delay: -10.9, size: 2.4, peak: 0.4 },
+  { dx: -45.0, dy: 17.8, dur: 37.5, delay: -5.2, size: 1.9, peak: 0.25 },
+  { dx: -47.9, dy: -9.1, dur: 36.1, delay: -27.1, size: 2.7, peak: 0.3 },
+  { dx: -36.1, dy: -35.7, dur: 31.1, delay: -0.0, size: 2.6, peak: 0.39 },
+  { dx: -18.8, dy: -52.3, dur: 33.7, delay: -17.3, size: 1.9, peak: 0.29 },
+  { dx: -13.7, dy: -46.1, dur: 51.7, delay: -38.0, size: 2.5, peak: 0.3 },
+  { dx: 15.9, dy: -55.0, dur: 51.9, delay: -23.1, size: 2.5, peak: 0.25 },
+  { dx: 34.7, dy: -45.8, dur: 42.7, delay: -19.5, size: 2.5, peak: 0.23 },
+  { dx: 46.4, dy: -18.7, dur: 48.8, delay: -41.1, size: 2.8, peak: 0.23 },
+] as const;
 import Starfield from '@/components/Starfield';
 import FactChecker from '@/components/FactChecker';
 import PodsModule, { type StudioOneHandoffTrack } from '@/components/PodsModule';
@@ -663,19 +706,64 @@ useContextMenuShare();
           panned via background-position) and .star-tracker-sparkle-layer
           (individually-timed twinkling dots, positions in
           STAR_TRACKER_SPARKLES above). The owner wants that background
-          reserved for another place in the app and this view plain black
-          for now, so all three are unplugged below -- not deleted: the
-          photo file, the two CSS classes in globals.css, and the sparkle
-          position data above are all still in place, ready to reattach
-          here or wire up elsewhere later. StarTrackerView itself stays
-          transparent/pointer-events-none by design (see that component),
-          so it still sits cleanly on plain black with nothing to change
-          there. onAskKali omitted, same as the standalone /star-tracker
-          route — no real "hand off to Kali chat" integration point exists
-          at this call site yet. */}
+          reserved for another place in the app, so all three stay
+          unplugged below -- not deleted: the photo file, the two CSS
+          classes in globals.css, and the sparkle position data above are
+          all still in place, ready to reattach here or wire up elsewhere
+          later.
+
+          In its place, a new plain-black-friendly ambient background
+          (also 2026-12-06, see the long comment above
+          .star-tracker-void-static in globals.css): a sparse static star
+          scatter, a dozen or so slow independent twinkles, and a dozen or
+          so stars drifting slowly outward from center to suggest gentle
+          forward motion -- calm and low-contrast by design, not a flashy
+          loop, so it stays in the background during ordinary use.
+          StarTrackerView itself stays transparent/pointer-events-none by
+          design (see that component), so it sits cleanly on top with
+          nothing to change there. onAskKali omitted, same as the
+          standalone /star-tracker route — no real "hand off to Kali
+          chat" integration point exists at this call site yet. */}
       <ISSFeedModal isOpen={isIssOpen} onClose={() => setIsIssOpen(false)} />
       {isStarTrackerOpen && (
         <div className="fixed inset-0 z-50 w-full h-screen overflow-hidden bg-black">
+          <div className="star-tracker-void-static" />
+          <div className="star-tracker-void-twinkle-layer">
+            {STAR_TRACKER_VOID_TWINKLES.map((s, i) => (
+              <span
+                key={i}
+                className="star-tracker-void-twinkle"
+                style={
+                  {
+                    top: s.top,
+                    left: s.left,
+                    '--size': `${s.size}px`,
+                    '--dur': `${s.dur}s`,
+                    '--delay': `${s.delay}s`,
+                    '--peak': s.peak,
+                  } as React.CSSProperties
+                }
+              />
+            ))}
+          </div>
+          <div className="star-tracker-void-warp-layer">
+            {STAR_TRACKER_VOID_WARPS.map((s, i) => (
+              <span
+                key={i}
+                className="star-tracker-void-warp"
+                style={
+                  {
+                    '--size': `${s.size}px`,
+                    '--dur': `${s.dur}s`,
+                    '--delay': `${s.delay}s`,
+                    '--peak': s.peak,
+                    '--dx': `${s.dx}vmax`,
+                    '--dy': `${s.dy}vmax`,
+                  } as React.CSSProperties
+                }
+              />
+            ))}
+          </div>
           <StarTrackerView onBack={() => setIsStarTrackerOpen(false)} />
         </div>
       )}
