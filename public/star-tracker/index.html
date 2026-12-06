@@ -1,692 +1,1126 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Star Tracker PRO | Proto Labs Global</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        cyber: {
-                            cyan: '#00f0ff',
-                            darkCyan: '#008b9b',
-                            blue: '#0b132b',
-                            navy: '#050a14',
-                            cardBg: 'rgba(9, 16, 32, 0.85)',
-                            border: 'rgba(0, 240, 255, 0.25)',
-                            purple: '#8b5cf6'
-                        }
-                    },
-                    fontFamily: {
-                        mono: ['JetBrains Mono', 'Courier New', 'monospace'],
-                        sans: ['Inter', 'sans-serif']
-                    }
-                }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Star Tracker PRO — AI Optical Attitude Solver & Observatory Suite</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            cosmic: {
+              950: '#04070d',
+              900: '#070d17',
+              800: '#0b1424',
             }
+          }
         }
-    </script>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,600;0,800;1,400&family=Inter:wght@300;400;600;700&display=swap');
+      }
+    };
+  </script>
+  <style>
+    /* Cosmic grid & deep-space backdrop matching protolabsglobal.com */
+    body {
+      background-color: #04070d;
+      background-image:
+        radial-gradient(ellipse at 50% 0%, rgba(34, 211, 238, 0.08) 0%, transparent 60%),
+        linear-gradient(rgba(34, 211, 238, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(34, 211, 238, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 48px 48px, 48px 48px;
+      color: #e2e8f0;
+      overflow-x: hidden;
+    }
 
-        body {
-            background-color: #030712;
-            color: #e2e8f0;
-            font-family: 'JetBrains Mono', monospace;
-            overflow-x: hidden;
-        }
+    .glass-panel {
+      background: rgba(7, 13, 23, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(34, 211, 238, 0.16);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+    }
 
-        .text-glow-cyan {
-            text-shadow: 0 0 14px rgba(0, 240, 255, 0.75), 0 0 28px rgba(0, 240, 255, 0.3);
-        }
+    .glass-panel-subtle {
+      background: rgba(9, 17, 30, 0.65);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
 
-        .box-glow-cyan {
-            box-shadow: 0 0 20px rgba(0, 240, 255, 0.35), inset 0 0 10px rgba(0, 240, 255, 0.15);
-        }
+    .cyan-glow {
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.35);
+    }
 
-        .border-glow {
-            border-color: rgba(0, 240, 255, 0.45);
-            box-shadow: 0 0 12px rgba(0, 240, 255, 0.25);
-        }
+    .cyan-text-glow {
+      text-shadow: 0 0 24px rgba(34, 211, 238, 0.45);
+    }
 
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #050a14;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: rgba(0, 240, 255, 0.3);
-            border-radius: 3px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: rgba(0, 240, 255, 0.7);
-        }
-
-        .dev-tool-panel {
-            backdrop-filter: blur(14px);
-            background: rgba(4, 9, 20, 0.92);
-            border: 1px solid rgba(0, 240, 255, 0.25);
-        }
-
-        .grid-pattern {
-            background-size: 40px 40px;
-            background-image:
-                linear-gradient(to right, rgba(0, 240, 255, 0.03) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
-        }
-
-        .scanline {
-            background: linear-gradient(
-                to bottom,
-                rgba(255,255,255,0),
-                rgba(255,255,255,0) 50%,
-                rgba(0, 240, 255, 0.02) 50%,
-                rgba(0, 240, 255, 0.02)
-            );
-            background-size: 100% 4px;
-        }
-
-        .view-transition {
-            transition: opacity 0.35s ease-in-out, transform 0.35s ease-in-out;
-        }
-    </style>
+    /* Custom range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(30, 41, 59, 0.8);
+      height: 5px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #22d3ee;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.8);
+    }
+  </style>
 </head>
-<body class="min-h-screen relative flex flex-col justify-between selection:bg-cyan-500 selection:text-black">
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
 
-    <canvas id="starfieldCanvas" class="fixed inset-0 pointer-events-none z-0"></canvas>
-    <div class="fixed inset-0 grid-pattern pointer-events-none z-0"></div>
-    <div class="fixed inset-0 scanline pointer-events-none z-10"></div>
+  <!-- Background ambient starfield canvas -->
+  <canvas id="bg-stars" class="fixed inset-0 pointer-events-none z-0 opacity-75"></canvas>
 
-    <header class="relative z-20 border-b border-cyan-500/20 bg-black/70 backdrop-blur-md px-4 lg:px-8 py-3 flex flex-wrap items-center justify-between text-xs font-mono">
-        <div class="flex items-center space-x-6">
-            <button id="navBackBtn" onclick="window.location.href='./index.html'" class="flex items-center gap-2 text-slate-400 hover:text-cyan-400 transition-colors uppercase tracking-wider">
-                <i class="fa-solid fa-arrow-left text-xs"></i> BACK TO PRODUCTS
-            </button>
-            <div class="hidden sm:flex items-center gap-2 text-cyan-400/90 bg-cyan-950/40 border border-cyan-500/30 px-2.5 py-1 rounded">
-                <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-                <span>DSN LINK: <strong class="text-cyan-300">DSS23 GOLDSTONE — CAPS [ACTIVE]</strong></span>
-            </div>
-        </div>
+  <!-- TOP STATUS BAR -->
+  <header class="relative z-20 border-b border-cyan-500/15 bg-cosmic-950/90 backdrop-blur-md px-4 lg:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 font-mono text-[11px]">
+    <div class="flex flex-wrap items-center gap-3">
+      <button onclick="switchRoute('overview')" class="text-slate-400 hover:text-cyan-300 transition-colors tracking-wider flex items-center gap-1.5">
+        <span>←</span> <span>BACK TO PRODUCTS</span>
+      </button>
 
-        <div class="flex items-center gap-6 text-slate-300 mt-2 sm:mt-0">
-            <div class="text-right">
-                <span class="text-slate-500 block text-[10px]">GREENWICH SIDEREAL TIME</span>
-                <span id="siderealClock" class="text-cyan-400 font-bold tracking-widest">19:50:24</span>
-            </div>
-            <div class="h-6 w-px bg-cyan-500/30"></div>
-            <div class="text-right">
-                <span class="text-slate-500 block text-[10px]">GAST LOCAL CLOCK</span>
-                <span id="gastClock" class="text-slate-200 font-semibold tracking-wider">GAST: 06:10:55</span>
-            </div>
-        </div>
-    </header>
+      <div class="flex items-center gap-2 px-2.5 py-1 rounded border border-cyan-500/30 bg-cyan-950/30 text-cyan-300">
+        <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+        <span>DSN LINK: <strong>DSS23 GOLDSTONE - CAPS [ACTIVE]</strong></span>
+      </div>
 
-    <main class="relative z-20 flex-1 flex flex-col items-center justify-center p-4 md:p-8 max-w-7xl mx-auto w-full">
-
-        <section id="viewLanding" class="w-full flex flex-col justify-between space-y-12 my-auto view-transition">
-            <div class="max-w-3xl space-y-6 pt-4">
-                <div class="inline-block px-3 py-1 rounded-full text-[11px] font-semibold tracking-wider bg-cyan-950/60 border border-cyan-500/40 text-cyan-300 uppercase">
-                    STANDALONE OBSERVATORY SUITE
-                </div>
-
-                <h1 class="text-4xl md:text-6xl font-extrabold tracking-tight text-white uppercase font-sans leading-none">
-                    COMMAND THE <br/>
-                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-300 to-purple-400 text-glow-cyan">NIGHT SKY.</span>
-                </h1>
-
-                <p class="text-slate-300 text-sm md:text-base leading-relaxed font-sans max-w-2xl">
-                    Step into the control room. Real-time deep space telemetry, orbital mechanics, and precision scope control mapped directly to your local horizon.
-                </p>
-
-                <div class="flex flex-wrap items-center gap-4 pt-4">
-                    <button
-                        onclick="switchToView('feed')"
-                        class="px-6 py-3.5 bg-cyan-400 hover:bg-cyan-300 text-black font-extrabold text-xs md:text-sm tracking-widest uppercase rounded shadow-lg shadow-cyan-500/30 hover:shadow-cyan-400/50 transition-all duration-200 active:scale-95 flex items-center gap-2 border border-cyan-300">
-                        <i class="fa-solid fa-satellite"></i> [ INITIALIZE OBSERVATORY FEED ]
-                    </button>
-
-                    <button
-                        onclick="switchToView('telemetry')"
-                        class="px-6 py-3.5 bg-slate-950/80 hover:bg-cyan-950/40 text-cyan-300 hover:text-cyan-200 border border-cyan-500/40 hover:border-cyan-400 font-bold text-xs md:text-sm tracking-widest uppercase rounded transition-all duration-200 active:scale-95 flex items-center gap-2">
-                        <i class="fa-solid fa-chart-line"></i> [ VIEW LIVE DSN TELEMETRY ]
-                    </button>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-8">
-                <div class="dev-tool-panel p-5 rounded-lg border border-cyan-500/20 hover:border-cyan-500/50 transition-colors">
-                    <div class="text-cyan-400 font-semibold text-xs mb-2">01 / DSN DOWNLINK</div>
-                    <p class="text-slate-400 text-xs leading-relaxed">
-                        Live signal band, data rate, and one-way light-time direct from NASA's real Deep Space Network telemetry feeds.
-                    </p>
-                </div>
-                <div class="dev-tool-panel p-5 rounded-lg border border-cyan-500/20 hover:border-cyan-500/50 transition-colors">
-                    <div class="text-cyan-400 font-semibold text-xs mb-2">02 / LX200 & NEXSTAR</div>
-                    <p class="text-slate-400 text-xs leading-relaxed">
-                        Real mount control over Web Serial or Bluetooth — live position polling, GOTO/slew mechanics, and tracking rate locking.
-                    </p>
-                </div>
-                <div class="dev-tool-panel p-5 rounded-lg border border-cyan-500/20 hover:border-cyan-500/50 transition-colors">
-                    <div class="text-cyan-400 font-semibold text-xs mb-2">03 / SPECTRAL OVERLAYS</div>
-                    <p class="text-slate-400 text-xs leading-relaxed">
-                        Multi-wavelength sky mapping across optical, infrared (JWST), radio (21cm hydrogen), and high-energy X-ray bands.
-                    </p>
-                </div>
-            </div>
-        </section>
-
-        <section id="viewFeed" class="w-full flex-1 flex flex-col space-y-4 hidden view-transition opacity-0">
-            <div class="dev-tool-panel p-4 rounded-xl border border-cyan-500/30 flex flex-wrap items-center justify-between gap-4">
-                <div>
-                    <span class="text-cyan-400 text-[10px] tracking-widest block uppercase">SKY ABOVE YOU</span>
-                    <h2 class="text-xl font-bold text-white flex items-center gap-2">
-                        Star Tracker PRO
-                        <span id="currentLocText" class="text-xs text-slate-400 font-normal">Mauna Kea Observatories — 19.82°, -155.47° · Elev 4207m</span>
-                    </h2>
-                </div>
-
-                <div class="flex items-center gap-3">
-                    <div class="relative">
-                        <select id="locationSelector" onchange="updateLocation(this.value)" class="bg-black/90 border border-cyan-500/40 text-cyan-300 text-xs rounded px-3 py-1.5 focus:outline-none focus:border-cyan-400 cursor-pointer">
-                            <option value="mauna">✓ Mauna Kea Observatories (Hawai'i, USA)</option>
-                            <option value="palomar">Palomar Observatory (California, USA)</option>
-                            <option value="greenwich">Royal Observatory Greenwich (London, UK)</option>
-                            <option value="griffith">Griffith Observatory (Los Angeles, USA)</option>
-                            <option value="vlt">Very Large Telescope (VLT) (Atacama, Chile)</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div class="flex flex-wrap gap-2">
-                    <button class="px-3 py-1 bg-cyan-950/60 border border-cyan-500/30 hover:border-cyan-400 text-cyan-300 rounded flex items-center gap-1.5">
-                        <i class="fa-solid fa-satellite text-[10px]"></i> ISS
-                    </button>
-                    <button class="px-3 py-1 bg-cyan-950/60 border border-cyan-500/30 hover:border-cyan-400 text-cyan-300 rounded flex items-center gap-1.5">
-                        <i class="fa-solid fa-sun text-[10px]"></i> SPACE WEATHER
-                    </button>
-                    <button class="px-3 py-1 bg-cyan-500/20 border border-cyan-400 text-cyan-200 rounded flex items-center gap-1.5 box-glow-cyan font-semibold">
-                        <i class="fa-solid fa-dharmachakra text-[10px]"></i> MESSIER DEEP-SKY
-                    </button>
-                    <button class="px-3 py-1 bg-cyan-950/60 border border-cyan-500/30 hover:border-cyan-400 text-cyan-300 rounded flex items-center gap-1.5">
-                        <i class="fa-solid fa-calendar-day text-[10px]"></i> SKY FEST
-                    </button>
-                </div>
-
-                <div class="flex items-center border border-cyan-500/30 rounded overflow-hidden">
-                    <button id="modeCasual" onclick="setSkyMode('casual')" class="px-3 py-1 text-slate-400 bg-black/60 hover:text-white">CASUAL</button>
-                    <button id="modeExpert" onclick="setSkyMode('expert')" class="px-3 py-1 text-cyan-300 bg-cyan-950/80 font-bold border-l border-cyan-500/30">EXPERT</button>
-                </div>
-            </div>
-
-            <div class="dev-tool-panel p-3.5 rounded-lg border border-cyan-500/30 flex flex-wrap items-center justify-between gap-3 text-xs">
-                <div class="flex flex-wrap items-center gap-3">
-                    <span class="text-slate-400 text-[11px] uppercase tracking-wider">MOUNT PROTOCOL:</span>
-                    <button id="btnUsb" onclick="setMountProtocol('usb')" class="px-3 py-1 bg-black/60 border border-slate-700 hover:border-cyan-500/50 rounded text-slate-300 flex items-center gap-1.5">
-                        <i class="fa-solid fa-plug text-[10px]"></i> USB / SERIAL
-                    </button>
-                    <button id="btnBle" onclick="setMountProtocol('ble')" class="px-3 py-1 bg-black/60 border border-slate-700 hover:border-cyan-500/50 rounded text-slate-300 flex items-center gap-1.5">
-                        <i class="fa-brands fa-bluetooth-b text-[10px]"></i> BLUETOOTH
-                    </button>
-                    <button id="btnSim" onclick="setMountProtocol('sim')" class="px-3 py-1 bg-purple-950/60 border border-purple-500/50 rounded text-purple-300 font-semibold flex items-center gap-1.5">
-                        <i class="fa-solid fa-crosshairs text-[10px]"></i> SIMULATOR MODE
-                    </button>
-                </div>
-
-                <div class="flex items-center gap-2">
-                    <select class="bg-black border border-cyan-500/40 text-cyan-300 text-xs rounded px-2.5 py-1 focus:outline-none">
-                        <option>Meade LX200</option>
-                        <option>Celestron NexStar</option>
-                        <option>Sky-Watcher SynScan</option>
-                    </select>
-                </div>
-            </div>
-
-            <div class="relative w-full h-[540px] rounded-xl border border-cyan-500/40 overflow-hidden shadow-2xl bg-black">
-                <canvas id="skyMapCanvas" class="w-full h-full cursor-crosshair"></canvas>
-
-                <div class="absolute top-4 left-4 bg-black/85 border border-cyan-500/40 rounded-lg p-3 text-xs text-cyan-300 backdrop-blur-md">
-                    <div class="font-bold text-white text-sm flex items-center gap-2" id="hudSelectedTarget">
-                        Saturn
-                    </div>
-                    <div class="text-[11px] text-cyan-400/90 font-mono mt-0.5" id="hudCoordinates">
-                        E 20.8° · 8.504 AU
-                    </div>
-                </div>
-
-                <div class="absolute top-4 right-4 bg-black/85 border border-cyan-500/40 rounded px-3 py-1 text-[11px] text-cyan-300 backdrop-blur-sm">
-                    1.0x · FOV 180°
-                </div>
-
-                <div class="absolute bottom-4 left-4 text-[10px] text-slate-400 bg-black/70 px-3 py-1.5 rounded-md border border-slate-800 backdrop-blur-sm">
-                    <i class="fa-solid fa-hand-pointer mr-1.5 text-cyan-400"></i> Click targets (M51, M31, Saturn) to focus scope
-                </div>
-            </div>
-        </section>
-
-        <section id="viewTelemetry" class="w-full flex-1 flex flex-col space-y-6 hidden view-transition opacity-0">
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div class="dev-tool-panel p-4 rounded-xl border border-cyan-500/30 flex flex-col justify-between">
-                    <div>
-                        <div class="flex justify-between items-center text-xs text-slate-400 mb-2">
-                            <span>MICROSERVICE LATENCY</span>
-                            <span class="text-emerald-400 font-bold text-base" id="pingValue">142 ms</span>
-                        </div>
-                        <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden border border-slate-700">
-                            <div id="pingBar" class="bg-emerald-400 h-full w-[28%] transition-all duration-300"></div>
-                        </div>
-                        <div class="flex justify-between text-[10px] text-slate-500 mt-1">
-                            <span>0ms</span>
-                            <span>250ms</span>
-                            <span>500ms+</span>
-                        </div>
-                    </div>
-                    <div class="text-[11px] text-cyan-400/80 mt-4 border-t border-cyan-500/10 pt-2 flex items-center justify-between">
-                        <span>ENDPOINT:</span>
-                        <span class="font-mono text-white">kali-quantum-service</span>
-                    </div>
-                </div>
-
-                <div class="dev-tool-panel p-4 rounded-xl border border-cyan-500/30 flex flex-col justify-between">
-                    <div class="flex justify-between items-start">
-                        <div>
-                            <span class="text-xs text-slate-400 block">SIGNAL STABILITY</span>
-                            <span class="inline-flex items-center gap-1.5 text-xs text-emerald-400 font-bold mt-1">
-                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                                LIVE STREAM ACTIVE
-                            </span>
-                        </div>
-                        <span class="px-2 py-0.5 bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 text-[10px] rounded font-bold">
-                            CONNECTED
-                        </span>
-                    </div>
-                    <div class="text-[11px] text-cyan-400/80 mt-4 border-t border-cyan-500/10 pt-2 flex items-center justify-between">
-                        <span>PROTOCOL:</span>
-                        <span class="font-mono text-cyan-300">WSS / JSON-RPC</span>
-                    </div>
-                </div>
-
-                <div class="dev-tool-panel p-4 rounded-xl border border-cyan-500/30 text-center flex flex-col justify-between">
-                    <span class="text-xs text-slate-400 block">SESSION RUNTIME</span>
-                    <div id="sessionTimer" class="text-3xl font-extrabold text-cyan-300 tracking-wider font-mono my-1">
-                        00:00:31
-                    </div>
-                    <div class="text-[10px] text-slate-500 uppercase tracking-widest">
-                        EXECUTION STATE: <span class="text-emerald-400 font-bold">LOGGING ACTIVE</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="dev-tool-panel p-5 rounded-xl border border-cyan-500/30 space-y-4">
-                <div class="text-xs text-slate-400 font-semibold tracking-wider uppercase border-b border-cyan-500/20 pb-2">
-                    HUD CONTROLS & SCOPE GAIN
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div class="space-y-2">
-                        <label class="text-xs text-slate-300 block">TRACKING RATE</label>
-                        <div class="grid grid-cols-4 gap-2">
-                            <button onclick="setTrackingRate(this)" class="px-3 py-1.5 bg-cyan-950 border border-cyan-400 text-cyan-200 text-xs rounded font-bold text-center tracking-button">SIDEREAL</button>
-                            <button onclick="setTrackingRate(this)" class="px-3 py-1.5 bg-black/60 border border-slate-700 text-slate-400 text-xs rounded text-center tracking-button">SOLAR</button>
-                            <button onclick="setTrackingRate(this)" class="px-3 py-1.5 bg-black/60 border border-slate-700 text-slate-400 text-xs rounded text-center tracking-button">LUNAR</button>
-                            <button onclick="setTrackingRate(this)" class="px-3 py-1.5 bg-black/60 border border-slate-700 text-slate-400 text-xs rounded text-center tracking-button">STOPPED</button>
-                        </div>
-                    </div>
-
-                    <div class="space-y-2">
-                        <div class="flex justify-between text-xs text-slate-300">
-                            <span>HUD OPACITY</span>
-                            <span id="opacityVal" class="text-cyan-400 font-bold">100%</span>
-                        </div>
-                        <input type="range" id="opacitySlider" min="20" max="100" value="100" class="w-full accent-cyan-400 cursor-pointer">
-                    </div>
-                </div>
-            </div>
-
-            <div class="dev-tool-panel rounded-xl border border-cyan-500/30 overflow-hidden">
-                <div class="px-4 py-3 bg-cyan-950/40 border-b border-cyan-500/20 text-xs text-cyan-300 font-bold flex items-center justify-between">
-                    <span><i class="fa-solid fa-satellite-dish mr-2"></i> LIVE FROM NASA/JPL DEEP SPACE NETWORK</span>
-                    <span class="text-[10px] text-slate-400">GOLDSTONE STATION</span>
-                </div>
-
-                <div class="divide-y divide-cyan-500/10 text-xs">
-                    <div class="p-4 flex flex-wrap items-center justify-between gap-4">
-                        <div>
-                            <span class="text-cyan-400 font-bold text-sm">DSS23</span> · <span class="text-slate-300">uplink</span>
-                            <div class="text-[10px] text-slate-500">CAPS NODE</div>
-                        </div>
-                        <div class="text-right">
-                            <div class="text-slate-300">S-band · <span class="text-slate-500">—</span></div>
-                            <div class="text-[10px] text-slate-400">2 dBm · one-way light-time unavailable</div>
-                        </div>
-                    </div>
-
-                    <div class="p-4 flex flex-wrap items-center justify-between gap-4 bg-cyan-950/20">
-                        <div>
-                            <span class="text-cyan-400 font-bold text-sm">DSS23</span> · <span class="text-emerald-400 font-semibold">downlink</span>
-                            <div class="text-[10px] text-slate-500">CAPS NODE</div>
-                        </div>
-                        <div class="text-right">
-                            <div class="text-cyan-300 font-bold">X-band · <span class="text-emerald-400">256.0 kbps</span></div>
-                            <div class="text-[10px] text-slate-400">-120 dBm · telemetry lock nominal</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-    </main>
-
-    <div class="fixed bottom-4 right-4 z-50">
-        <div id="devDock" class="dev-tool-panel rounded-xl p-3 shadow-2xl border border-cyan-500/50 text-xs space-y-2 w-72">
-            <div class="flex items-center justify-between border-b border-cyan-500/30 pb-2">
-                <span class="font-bold text-cyan-300 flex items-center gap-1.5">
-                    <i class="fa-solid fa-sliders text-cyan-400"></i> PROTOLABS DEV DOCK
-                </span>
-                <span class="text-[9px] bg-cyan-950 text-cyan-400 px-1.5 py-0.5 rounded border border-cyan-500/30">PREVIEW</span>
-            </div>
-
-            <div class="space-y-1.5 pt-1">
-                <label class="text-[10px] text-slate-400 block uppercase font-bold">Route View Switcher:</label>
-                <div class="grid grid-cols-3 gap-1">
-                    <button onclick="switchToView('landing')" class="px-2 py-1 bg-black/60 border border-slate-700 hover:border-cyan-400 text-slate-300 rounded text-[10px]">Overview</button>
-                    <button onclick="switchToView('feed')" class="px-2 py-1 bg-black/60 border border-slate-700 hover:border-cyan-400 text-slate-300 rounded text-[10px]">Sky Feed</button>
-                    <button onclick="switchToView('telemetry')" class="px-2 py-1 bg-black/60 border border-slate-700 hover:border-cyan-400 text-slate-300 rounded text-[10px]">Telemetry</button>
-                </div>
-            </div>
-
-            <div class="pt-2 border-t border-cyan-500/20 flex items-center justify-between text-[11px]">
-                <span class="text-slate-400">Animate Skill Overlay:</span>
-                <button id="toggleAnimBtn" onclick="toggleAnimateMode()" class="px-2.5 py-1 bg-cyan-500 text-black font-bold rounded hover:bg-cyan-400">
-                    Active
-                </button>
-            </div>
-        </div>
+      <div id="top-ai-badge" class="flex items-center gap-2 px-2.5 py-1 rounded border border-emerald-500/30 bg-emerald-950/30 text-emerald-300">
+        <span id="top-ai-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+        <span id="top-ai-text">AI SOLVER: <strong>LOST-IN-SPACE LOCK [ACTIVE]</strong></span>
+      </div>
     </div>
 
-    <script>
-        let activeViewName = 'landing';
-        let animateModeActive = true;
+    <div class="flex items-center gap-5 text-right">
+      <div>
+        <div class="text-[9px] text-slate-400 tracking-widest uppercase">GREENWICH SIDEREAL TIME</div>
+        <div id="gst-clock" class="text-cyan-400 font-semibold text-xs">18:07:54</div>
+      </div>
+      <div>
+        <div class="text-[9px] text-slate-400 tracking-widest uppercase">GAST LOCAL CLOCK</div>
+        <div id="gast-clock" class="text-slate-200 font-semibold text-xs">GAST: 18:07:54</div>
+      </div>
+    </div>
+  </header>
 
-        function switchToView(viewName) {
-            const views = {
-                landing: document.getElementById('viewLanding'),
-                feed: document.getElementById('viewFeed'),
-                telemetry: document.getElementById('viewTelemetry')
-            };
+  <!-- MAIN CONTENT CONTAINER -->
+  <main id="hud-root" class="relative z-10 flex-1 max-w-[1440px] w-full mx-auto px-4 lg:px-8 py-6 pb-24 transition-opacity duration-200">
 
-            Object.keys(views).forEach(key => {
-                if (key === viewName) {
-                    views[key].classList.remove('hidden');
-                    setTimeout(() => views[key].classList.remove('opacity-0'), 20);
-                } else {
-                    views[key].classList.add('opacity-0');
-                    views[key].classList.add('hidden');
-                }
-            });
+    <!-- ========================================================= -->
+    <!-- ROUTE 1: OVERVIEW (STANDALONE OBSERVATORY SUITE HERO)     -->
+    <!-- ========================================================= -->
+    <section id="view-overview" class="hidden min-h-[75vh] flex flex-col justify-center max-w-5xl mx-auto py-8">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-cyan-500/30 bg-cyan-950/30 text-cyan-300 font-mono text-[11px] tracking-widest uppercase w-fit mb-6">
+        STANDALONE OBSERVATORY SUITE • AI ATTITUDE EDITION
+      </div>
 
-            activeViewName = viewName;
+      <h1 class="text-4xl sm:text-6xl font-extrabold tracking-tight leading-[1.05] text-white mb-5">
+        COMMAND THE<br />
+        <span class="text-cyan-400 cyan-text-glow">NIGHT SKY.</span>
+      </h1>
 
-            if (viewName === 'feed') {
-                setTimeout(resizeSkyCanvas, 60);
-            }
+      <p class="text-slate-300 text-base sm:text-lg max-w-2xl leading-relaxed mb-8">
+        Step into the control room. Real-time deep space telemetry, autonomous AI star-field attitude solving (CNN/GNN + Wahba SVD), and precision mount control mapped directly to your local horizon or orbital CMOS sensor.
+      </p>
+
+      <div class="flex flex-wrap items-center gap-4 mb-14">
+        <button onclick="switchRoute('sky')" class="px-6 py-3.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-mono font-bold text-xs tracking-wider uppercase cyan-glow transition-all flex items-center gap-2">
+          <span>✦</span> <span>[ INITIALIZE OBSERVATORY & AI SOLVER ]</span>
+        </button>
+
+        <button onclick="switchRoute('telemetry')" class="px-6 py-3.5 rounded-lg glass-panel hover:border-cyan-400/50 text-cyan-300 font-mono font-semibold text-xs tracking-wider uppercase transition-all flex items-center gap-2">
+          <span>∿</span> <span>[ VIEW LIVE DSN & AI TELEMETRY ]</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="glass-panel rounded-xl p-6 hover:border-cyan-400/40 transition-colors">
+          <div class="font-mono text-xs text-cyan-400 font-semibold tracking-wider mb-2.5">01 / DSN DOWNLINK</div>
+          <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
+            Live signal band, data rate, and one-way light-time telemetry direct from NASA's Deep Space Network DSS23 Goldstone feeds.
+          </p>
+        </div>
+
+        <div class="glass-panel rounded-xl p-6 hover:border-cyan-400/40 transition-colors">
+          <div class="font-mono text-xs text-cyan-400 font-semibold tracking-wider mb-2.5">02 / LX200 & NEXSTAR</div>
+          <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
+            Real mount control over Web Serial or Bluetooth — live position polling, GOTO/slew mechanics, and tracking rate locking.
+          </p>
+        </div>
+
+        <div class="glass-panel rounded-xl p-6 hover:border-amber-400/40 transition-colors border-amber-500/20">
+          <div class="font-mono text-xs text-amber-400 font-semibold tracking-wider mb-2.5">03 / AI ATTITUDE & GNN SOLVER</div>
+          <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
+            Sub-pixel CMOS star centroiding, Graph Neural Network triangle matching, Resident Space Object (RSO) streak rejection, and real-time Quaternion solving.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- ROUTE 2: SKY & OPTICAL SOLVER (MAIN UPGRADED SCREEN)      -->
+    <!-- ========================================================= -->
+    <section id="view-sky" class="space-y-4">
+
+      <!-- Top Observatory Title & Mode Switcher Card -->
+      <div class="glass-panel rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <div class="font-mono text-[10px] text-cyan-400 tracking-widest uppercase">SKY ABOVE YOU • AUTONOMOUS OPTICAL ATTITUDE</div>
+          <div class="flex flex-wrap items-baseline gap-2.5 mt-0.5">
+            <h2 class="text-xl sm:text-2xl font-bold text-white tracking-tight">Star Tracker PRO</h2>
+            <span id="location-subtitle" class="font-mono text-xs text-slate-400">Mauna Kea Observatories — 19.82°, -155.47° • Elev 4207m</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <!-- Primary View Switcher: Radar vs AI Optical CMOS vs Split Dual -->
+          <div class="inline-flex rounded-lg p-1 bg-slate-950/90 border border-cyan-500/25 font-mono text-[11px]">
+            <button id="mode-btn-radar" onclick="setViewportMode('radar')" class="px-3 py-1.5 rounded-md text-slate-400 hover:text-white transition-all">
+              [ RADAR SKY MAP ]
+            </button>
+            <button id="mode-btn-sensor" onclick="setViewportMode('sensor')" class="px-3 py-1.5 rounded-md text-slate-400 hover:text-white transition-all">
+              [ AI OPTICAL CMOS ]
+            </button>
+            <button id="mode-btn-split" onclick="setViewportMode('split')" class="px-3 py-1.5 rounded-md bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 font-semibold transition-all">
+              [ SPLIT DUAL VIEW ]
+            </button>
+          </div>
+
+          <!-- Location Selector -->
+          <select id="location-select" onchange="changeLocation()" class="bg-slate-950/90 border border-cyan-500/30 text-cyan-300 font-mono text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-cyan-400">
+            <option value="mauna">✓ Mauna Kea Observatories (Hawai'i, USA)</option>
+            <option value="charleston">✓ Charleston Horizon Node (32.82°, -80.00°)</option>
+            <option value="atacama">✓ ALMA Atacama Array (Chile — -23.02°, -67.75°)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Filter Chips & Casual/Expert Toggle Row -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+          <button onclick="toggleFilter(this, 'ISS')" class="filter-chip px-3 py-1.5 rounded-md glass-panel-subtle text-slate-300 hover:border-cyan-400/40 transition-all">
+            🛰 ISS PASSES
+          </button>
+          <button onclick="toggleFilter(this, 'WEATHER')" class="filter-chip px-3 py-1.5 rounded-md glass-panel-subtle text-slate-300 hover:border-cyan-400/40 transition-all">
+            ☀ SPACE WEATHER
+          </button>
+          <button onclick="toggleFilter(this, 'MESSIER')" class="filter-chip px-3 py-1.5 rounded-md bg-cyan-950/60 border border-cyan-400/50 text-cyan-300 transition-all">
+            ✦ MESSIER DEEP-SKY
+          </button>
+          <button onclick="toggleFilter(this, 'RSO')" class="filter-chip px-3 py-1.5 rounded-md bg-amber-950/40 border border-amber-500/40 text-amber-300 transition-all">
+            ◈ RSO DEBRIS FILTER: ON
+          </button>
+        </div>
+
+        <div class="inline-flex rounded-md p-0.5 bg-slate-950/90 border border-slate-700/60 font-mono text-[11px]">
+          <button id="tier-casual" onclick="setUserTier('casual')" class="px-3 py-1 rounded text-slate-400 hover:text-white">CASUAL</button>
+          <button id="tier-expert" onclick="setUserTier('expert')" class="px-3 py-1 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 font-semibold">EXPERT</button>
+        </div>
+      </div>
+
+      <!-- Mount Protocol & AI Simulation Action Bar -->
+      <div class="glass-panel rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 font-mono text-[11px]">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-slate-400 mr-1">MOUNT PROTOCOL:</span>
+          <button onclick="selectProtocol(this)" class="proto-btn px-2.5 py-1 rounded border border-slate-700 text-slate-400 hover:text-white">🔌 USB / SERIAL</button>
+          <button onclick="selectProtocol(this)" class="proto-btn px-2.5 py-1 rounded border border-slate-700 text-slate-400 hover:text-white">ᛒ BLUETOOTH</button>
+          <button onclick="selectProtocol(this)" class="proto-btn px-2.5 py-1 rounded border border-purple-400/50 bg-purple-950/40 text-purple-300 font-semibold">◎ AI CMOS SIMULATOR</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="injectRsoStreak()" class="px-3 py-1.5 rounded border border-amber-500/40 bg-amber-950/40 hover:bg-amber-900/50 text-amber-300 font-semibold transition-all">
+            + INJECT RSO / SATELLITE STREAK
+          </button>
+          <button onclick="triggerLostInSpaceSlew()" class="px-3 py-1.5 rounded border border-cyan-400/50 bg-cyan-950/50 hover:bg-cyan-900/60 text-cyan-300 font-semibold transition-all">
+            ⟳ SIMULATE LOST-IN-SPACE SLEW
+          </button>
+          <select class="bg-slate-950 border border-slate-700 text-cyan-300 rounded px-2.5 py-1.5">
+            <option>Meade LX200</option>
+            <option>Celestron NexStar</option>
+            <option>Orbital Star Tracker v4</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- MAIN DUAL / SINGLE VIEWPORT GRID -->
+      <div id="viewport-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+        <!-- PANEL A: RADAR SKY MAP -->
+        <div id="radar-container" class="glass-panel rounded-xl p-4 flex flex-col justify-between relative min-h-[470px]">
+          <div class="flex items-start justify-between z-10">
+            <!-- Selected Target Card -->
+            <div class="glass-panel-subtle rounded-lg px-3.5 py-2.5 border-cyan-500/25 min-w-[165px]">
+              <div id="target-name" class="font-bold text-white text-sm">Saturn</div>
+              <div id="target-coords" class="font-mono text-[11px] text-cyan-400 mt-0.5">E 20.8° • 8.504 AU</div>
+              <div id="target-meta" class="font-mono text-[10px] text-slate-400 mt-0.5">Mag +0.8 • Gas Giant</div>
+            </div>
+
+            <div class="font-mono text-[11px] text-cyan-300 px-2.5 py-1 rounded border border-cyan-500/25 bg-slate-950/80">
+              1.0x • FOV 180°
+            </div>
+          </div>
+
+          <!-- Radar Canvas -->
+          <div class="relative flex-1 flex items-center justify-center my-2">
+            <canvas id="radar-canvas" class="w-full max-w-[390px] aspect-square cursor-crosshair"></canvas>
+          </div>
+
+          <div class="flex items-center justify-between font-mono text-[11px] text-slate-400 z-10">
+            <div class="px-2.5 py-1 rounded bg-slate-950/80 border border-slate-800">
+              👆 Click targets (M51, M31, Saturn, Jupiter) to slew scope & AI sensor
+            </div>
+            <div class="text-cyan-400 hidden sm:block">ZENITH AZ/EL</div>
+          </div>
+        </div>
+
+        <!-- PANEL B: AI OPTICAL CMOS SENSOR & ATTITUDE SOLVER -->
+        <div id="sensor-container" class="glass-panel rounded-xl p-4 flex flex-col justify-between relative min-h-[470px] border-cyan-400/30">
+          <!-- Top Sensor Telemetry Overlay Header -->
+          <div class="flex flex-wrap items-center justify-between gap-2 z-10 font-mono text-[11px]">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 font-semibold">
+                CMOS RAW + CNN/GNN OVERLAY
+              </span>
+              <span id="sensor-fps" class="text-slate-400">60 Hz • 14-bit</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <span id="matched-stars-badge" class="text-emerald-400">Matched Stars: 5/5</span>
+              <span id="rms-error-badge" class="text-slate-300">RMS: 0.42"</span>
+            </div>
+          </div>
+
+          <!-- Live Optical CMOS Canvas -->
+          <div class="relative flex-1 my-2.5 rounded-lg overflow-hidden border border-cyan-500/25 bg-black">
+            <canvas id="cmos-canvas" class="w-full h-full min-h-[320px] block"></canvas>
+
+            <!-- Lost-in-Space Re-acquisition Banner (shown during slews) -->
+            <div id="slew-banner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full bg-amber-950/90 border border-amber-400 text-amber-300 font-mono text-[11px] font-semibold tracking-wide shadow-lg">
+              ⟳ LOST-IN-SPACE SLEW: GNN TRIANGLE SOLVING...
+            </div>
+          </div>
+
+          <!-- Bottom Attitude Solver Readout Bar (Step 4: Wahba SVD / QUEST Output) -->
+          <div class="rounded-lg bg-slate-950/90 border border-cyan-500/25 px-3.5 py-2.5 grid grid-cols-1 sm:grid-cols-3 gap-2 font-mono text-[11px] z-10">
+            <div>
+              <span class="text-slate-400 text-[9px] block uppercase tracking-wider">SOLVER ALGORITHM</span>
+              <span id="solver-status-text" class="text-emerald-400 font-semibold">WAHBA SVD / QUEST LOCKED</span>
+            </div>
+            <div>
+              <span class="text-slate-400 text-[9px] block uppercase tracking-wider">EULER ANGLES (ROLL / PITCH / YAW)</span>
+              <span id="euler-readout" class="text-amber-400 font-semibold">+12.41° / -04.88° / 142.19°</span>
+            </div>
+            <div class="sm:text-right">
+              <span class="text-slate-400 text-[9px] block uppercase tracking-wider">ATTITUDE QUATERNION (qx, qy, qz, qw)</span>
+              <span id="quat-readout" class="text-cyan-300 font-semibold">[0.104, -0.041, 0.941, 0.319]</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- ROUTE 3: TELEMETRY & HUD CONTROLS                         -->
+    <!-- ========================================================= -->
+    <section id="view-telemetry" class="hidden space-y-5 max-w-6xl mx-auto">
+
+      <!-- Top 3 Metric Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono">
+        <!-- Microservice Latency -->
+        <div class="glass-panel rounded-xl p-5 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-slate-400 tracking-wider">MICROSERVICE LATENCY</span>
+            <span id="latency-val" class="text-lg font-bold text-cyan-400">118 ms</span>
+          </div>
+          <div class="my-4">
+            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div id="latency-bar" class="h-full bg-cyan-400 transition-all duration-500" style="width: 28%"></div>
+            </div>
+            <div class="flex justify-between text-[10px] text-slate-500 mt-1.5">
+              <span>0ms</span>
+              <span>250ms</span>
+              <span>500ms+</span>
+            </div>
+          </div>
+          <div class="flex justify-between text-[11px] border-t border-slate-800/80 pt-3">
+            <span class="text-slate-400">ENDPOINT:</span>
+            <span class="text-cyan-300">kali-quantum-service</span>
+          </div>
+        </div>
+
+        <!-- Signal Stability -->
+        <div class="glass-panel rounded-xl p-5 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-slate-400 tracking-wider">SIGNAL STABILITY</span>
+            <span class="px-2 py-0.5 rounded border border-emerald-500/40 bg-emerald-950/40 text-emerald-400 text-[10px] font-semibold">CONNECTED</span>
+          </div>
+          <div class="my-3">
+            <div class="text-emerald-400 text-xs font-semibold mb-2">● LIVE STREAM ACTIVE (AI SOLVER)</div>
+            <div class="text-[10px] text-slate-400 mb-1">SIGNAL STRENGTH</div>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full bg-emerald-400" style="width: 94%"></div>
+            </div>
+          </div>
+          <div class="flex justify-between text-[11px] border-t border-slate-800/80 pt-3">
+            <span class="text-slate-400">PROTOCOL:</span>
+            <span class="text-cyan-300">WSS / JSON-RPC</span>
+          </div>
+        </div>
+
+        <!-- Session Runtime -->
+        <div class="glass-panel rounded-xl p-5 flex flex-col justify-between text-center">
+          <div class="text-xs text-slate-400 tracking-wider">SESSION RUNTIME</div>
+          <div id="session-timer" class="text-3xl font-bold text-cyan-400 tracking-widest my-3">00:01:40</div>
+          <div class="text-[11px] border-t border-slate-800/80 pt-3 text-slate-400">
+            EXECUTION STATE: <span class="text-emerald-400 font-semibold">LOGGING ACTIVE</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- HUD Controls & CMOS Sensor Gain -->
+      <div class="glass-panel rounded-xl p-5 font-mono space-y-5">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <span class="text-xs text-slate-300 tracking-wider font-semibold">HUD CONTROLS & CMOS SENSOR GAIN</span>
+          <span class="text-[11px] text-emerald-400">● SENSOR LINK: SIMULATED CMOS ACTIVE</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
+          <!-- Tracking Rate -->
+          <div>
+            <div class="text-[10px] text-slate-400 mb-2">TRACKING RATE</div>
+            <div class="grid grid-cols-4 gap-1.5 text-[11px]">
+              <button onclick="setTrackingRate(this, 'SIDEREAL')" class="rate-btn py-2 rounded border border-cyan-400/50 bg-cyan-950/50 text-cyan-300 font-semibold">SIDEREAL</button>
+              <button onclick="setTrackingRate(this, 'SOLAR')" class="rate-btn py-2 rounded border border-slate-700 text-slate-400 hover:text-white">SOLAR</button>
+              <button onclick="setTrackingRate(this, 'LUNAR')" class="rate-btn py-2 rounded border border-slate-700 text-slate-400 hover:text-white">LUNAR</button>
+              <button onclick="setTrackingRate(this, 'STOPPED')" class="rate-btn py-2 rounded border border-slate-700 text-slate-400 hover:text-white">STOPPED</button>
+            </div>
+          </div>
+
+          <!-- CMOS Sensor Gain (Live controls noise floor & threshold in CMOS canvas) -->
+          <div>
+            <div class="flex justify-between text-[10px] mb-2">
+              <span class="text-slate-400">CMOS SENSOR GAIN (NOISE / THRESHOLD)</span>
+              <span id="gain-val-label" class="text-amber-400 font-semibold">18 dB</span>
+            </div>
+            <input id="sensor-gain-slider" type="range" min="0" max="40" value="18" oninput="updateSensorGain(this.value)" class="w-full" />
+            <div class="text-[10px] text-slate-500 mt-1">Adjusts live CMOS read-noise grain & CNN star detection sensitivity</div>
+          </div>
+
+          <!-- HUD Opacity -->
+          <div>
+            <div class="flex justify-between text-[10px] mb-2">
+              <span class="text-slate-400">HUD OPACITY</span>
+              <span id="opacity-val-label" class="text-cyan-400 font-semibold">100%</span>
+            </div>
+            <input id="hud-opacity-slider" type="range" min="45" max="100" value="100" oninput="updateHudOpacity(this.value)" class="w-full" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Live From NASA/JPL Deep Space Network -->
+      <div class="glass-panel rounded-xl p-5 font-mono space-y-3">
+        <div class="flex items-center justify-between text-xs pb-2 border-b border-slate-800">
+          <div class="flex items-center gap-2 text-cyan-300 font-semibold">
+            <span>📡</span>
+            <span>LIVE FROM NASA/JPL DEEP SPACE NETWORK</span>
+          </div>
+          <span class="text-slate-400 text-[11px]">GOLDSTONE STATION</span>
+        </div>
+
+        <div class="rounded-lg bg-slate-950/70 border border-slate-800/90 p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div>
+            <span class="text-cyan-400 font-bold">DSS23</span> <span class="text-slate-400">• uplink</span>
+            <div class="text-[10px] text-slate-500 mt-0.5">CAPS NODE • ATTITUDE TELEMETRY SYNC</div>
+          </div>
+          <div class="text-right">
+            <div class="text-slate-200 font-semibold">S-band • 2.11 GHz</div>
+            <div class="text-[10px] text-slate-400">1.2 kW • carrier lock nominal</div>
+          </div>
+        </div>
+
+        <div class="rounded-lg bg-slate-950/70 border border-slate-800/90 p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div>
+            <span class="text-cyan-400 font-bold">DSS23</span> <span class="text-emerald-400">• downlink</span>
+            <div class="text-[10px] text-slate-500 mt-0.5">CAPS NODE • QUATERNION STREAM</div>
+          </div>
+          <div class="text-right">
+            <div class="text-emerald-400 font-semibold">X-band • 256.7 kbps</div>
+            <div class="text-[10px] text-slate-400">-120 dBm • telemetry lock nominal</div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- PROTOLABS DEV DOCK (Bottom-Right Route View Switcher matching screenshot) -->
+  <aside class="fixed bottom-4 right-4 z-30 glass-panel rounded-xl p-3.5 border-cyan-500/30 font-mono text-[11px] w-[265px] shadow-2xl">
+    <div class="flex items-center justify-between mb-2.5">
+      <div class="flex items-center gap-1.5 text-cyan-300 font-bold tracking-wider">
+        <span>☷</span>
+        <span>PROTOLABS DEV DOCK</span>
+      </div>
+      <span class="px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-500/30 text-[9px] text-cyan-400">AI PRO</span>
+    </div>
+
+    <div class="text-[9px] text-slate-400 tracking-wider uppercase mb-1.5">ROUTE VIEW SWITCHER:</div>
+    <div class="grid grid-cols-3 gap-1.5 mb-2.5">
+      <button id="dock-overview" onclick="switchRoute('overview')" class="py-1.5 rounded border border-slate-700 text-slate-300 hover:border-cyan-400 transition-all">
+        Overview
+      </button>
+      <button id="dock-sky" onclick="switchRoute('sky')" class="py-1.5 rounded border border-cyan-400/60 bg-cyan-500/20 text-cyan-300 font-semibold transition-all">
+        Sky & AI
+      </button>
+      <button id="dock-telemetry" onclick="switchRoute('telemetry')" class="py-1.5 rounded border border-slate-700 text-slate-300 hover:border-cyan-400 transition-all">
+        Telemetry
+      </button>
+    </div>
+
+    <div class="flex items-center justify-between pt-2 border-t border-slate-800/80 text-[10px]">
+      <span class="text-slate-400">AI GNN/CNN Overlay:</span>
+      <button id="toggle-ai-overlay-btn" onclick="toggleAiOverlay()" class="px-2.5 py-0.5 rounded bg-cyan-400 text-slate-950 font-bold">
+        Active
+      </button>
+    </div>
+  </aside>
+
+  <script>
+    // =========================================================================
+    // 1. STATE & CONFIGURATION
+    // =========================================================================
+    const state = {
+      route: 'sky', // 'overview' | 'sky' | 'telemetry'
+      viewportMode: 'split', // 'radar' | 'sensor' | 'split'
+      aiOverlayActive: true,
+      sensorGain: 18, // 0 to 40 dB
+      trackingRate: 'SIDEREAL',
+      isSlewing: false,
+      slewProgress: 0,
+      attitude: {
+        roll: 12.41,
+        pitch: -4.88,
+        yaw: 142.19,
+        targetRoll: 12.41,
+        targetPitch: -4.88,
+        targetYaw: 142.19
+      },
+      selectedTarget: 'Saturn',
+      sessionSeconds: 100
+    };
+
+    const locations = {
+      mauna: "Mauna Kea Observatories — 19.82°, -155.47° • Elev 4207m",
+      charleston: "Charleston Horizon Node — 32.82°, -80.00° • Elev 6m",
+      atacama: "ALMA Atacama Array — -23.02°, -67.75° • Elev 5058m"
+    };
+
+    // Sky Radar Targets (Azimuth degrees, Elevation 0=horizon..90=zenith)
+    const radarTargets = [
+      { id: 'Saturn', label: 'Saturn', az: 138, el: 34, type: 'planet', info: 'E 20.8° • 8.504 AU', meta: 'Mag +0.8 • Gas Giant', roll: 12.41, pitch: -4.88, yaw: 142.19 },
+      { id: 'Jupiter', label: 'Jupiter', az: 262, el: 38, type: 'planet', info: 'W 38.0° • 4.210 AU', meta: 'Mag -2.4 • Galilean System', roll: -18.22, pitch: 24.10, yaw: 262.05 },
+      { id: 'Mars', label: 'Mars', az: 252, el: 44, type: 'planet', info: 'WSW 44.0° • 0.782 AU', meta: 'Mag -0.9 • Terrestrial', roll: -14.05, pitch: 29.40, yaw: 252.30 },
+      { id: 'M31', label: 'M31', az: 64, el: 42, type: 'messier', info: 'NE 42.0° • 2.537 Mly', meta: 'Andromeda Galaxy • Spiral', roll: 22.15, pitch: 18.75, yaw: 64.12 },
+      { id: 'M13', label: 'M13', az: 318, el: 48, type: 'messier', info: 'NW 48.0° • 22.2 kly', meta: 'Hercules Globular Cluster', roll: -28.90, pitch: 31.04, yaw: 318.44 },
+      { id: 'M57', label: 'M57', az: 332, el: 72, type: 'messier', info: 'NNW 72.0° • 2.3 kly', meta: 'Ring Nebula • Planetary', roll: -5.12, pitch: 68.20, yaw: 332.00 },
+      { id: 'M27', label: 'M27', az: 14, el: 40, type: 'messier', info: 'NNE 40.0° • 1.36 kly', meta: 'Dumbbell Nebula', roll: 8.77, pitch: 15.60, yaw: 14.35 },
+      { id: 'M51', label: 'M51', az: 218, el: 32, type: 'messier', info: 'SW 32.0° • 23.16 Mly', meta: 'Whirlpool Galaxy', roll: -33.40, pitch: -11.20, yaw: 218.60 }
+    ];
+
+    // Guide Stars for AI CMOS Optical Sensor (normalized 0..1 coordinates)
+    const guideStars = [
+      { name: 'SIRIUS', mag: -1.46, conf: 0.994, nx: 0.34, ny: 0.36, vx: 0.00018, vy: 0.00009 },
+      { name: 'RIGEL', mag: 0.13, conf: 0.987, nx: 0.64, ny: 0.28, vx: 0.00018, vy: 0.00009 },
+      { name: 'BETELGEUSE', mag: 0.42, conf: 0.981, nx: 0.72, ny: 0.62, vx: 0.00018, vy: 0.00009 },
+      { name: 'BELLATRIX', mag: 1.64, conf: 0.974, nx: 0.48, ny: 0.68, vx: 0.00018, vy: 0.00009 },
+      { name: 'ALNILAM', mag: 1.69, conf: 0.969, nx: 0.24, ny: 0.61, vx: 0.00018, vy: 0.00009 }
+    ];
+
+    // Background dim field stars for CMOS sensor realism
+    const dimCmosStars = Array.from({ length: 85 }, () => ({
+      nx: Math.random(),
+      ny: Math.random(),
+      r: Math.random() * 1.3 + 0.4,
+      alpha: Math.random() * 0.65 + 0.2
+    }));
+
+    // Moving Resident Space Objects (RSOs / Satellites leaving streaks)
+    let rsoStreaks = [
+      { x: 0.15, y: 0.22, vx: 0.0016, vy: 0.00085, len: 34, label: 'RSO REJECTED: STARLINK-4102 (99.4%)' }
+    ];
+
+    // =========================================================================
+    // 2. NAVIGATION & UI CONTROLS
+    // =========================================================================
+    function switchRoute(routeName) {
+      state.route = routeName;
+      ['overview', 'sky', 'telemetry'].forEach(r => {
+        document.getElementById(`view-${r}`).classList.toggle('hidden', r !== routeName);
+        const dockBtn = document.getElementById(`dock-${r}`);
+        if (r === routeName) {
+          dockBtn.className = 'py-1.5 rounded border border-cyan-400/60 bg-cyan-500/20 text-cyan-300 font-semibold transition-all';
+        } else {
+          dockBtn.className = 'py-1.5 rounded border border-slate-700 text-slate-300 hover:border-cyan-400 transition-all';
+        }
+      });
+    }
+
+    function setViewportMode(mode) {
+      state.viewportMode = mode;
+      const grid = document.getElementById('viewport-grid');
+      const radarBox = document.getElementById('radar-container');
+      const sensorBox = document.getElementById('sensor-container');
+
+      ['radar', 'sensor', 'split'].forEach(m => {
+        const btn = document.getElementById(`mode-btn-${m}`);
+        if (m === mode) {
+          btn.className = 'px-3 py-1.5 rounded-md bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 font-semibold transition-all';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-md text-slate-400 hover:text-white transition-all';
+        }
+      });
+
+      if (mode === 'radar') {
+        grid.className = 'grid grid-cols-1 gap-4';
+        radarBox.classList.remove('hidden');
+        sensorBox.classList.add('hidden');
+      } else if (mode === 'sensor') {
+        grid.className = 'grid grid-cols-1 gap-4';
+        radarBox.classList.add('hidden');
+        sensorBox.classList.remove('hidden');
+      } else {
+        grid.className = 'grid grid-cols-1 lg:grid-cols-2 gap-4';
+        radarBox.classList.remove('hidden');
+        sensorBox.classList.remove('hidden');
+      }
+    }
+
+    function changeLocation() {
+      const val = document.getElementById('location-select').value;
+      document.getElementById('location-subtitle').textContent = locations[val];
+      triggerLostInSpaceSlew();
+    }
+
+    function toggleAiOverlay() {
+      state.aiOverlayActive = !state.aiOverlayActive;
+      const btn = document.getElementById('toggle-ai-overlay-btn');
+      btn.textContent = state.aiOverlayActive ? 'Active' : 'Raw CMOS';
+      btn.className = state.aiOverlayActive
+        ? 'px-2.5 py-0.5 rounded bg-cyan-400 text-slate-950 font-bold'
+        : 'px-2.5 py-0.5 rounded bg-slate-700 text-slate-200 font-bold';
+    }
+
+    function toggleFilter(btn) {
+      const isCyan = btn.classList.contains('border-cyan-400/50');
+      if (isCyan) {
+        btn.classList.remove('bg-cyan-950/60', 'border-cyan-400/50', 'text-cyan-300');
+        btn.classList.add('glass-panel-subtle', 'text-slate-300');
+      } else {
+        btn.classList.remove('glass-panel-subtle', 'text-slate-300');
+        btn.classList.add('bg-cyan-950/60', 'border', 'border-cyan-400/50', 'text-cyan-300');
+      }
+    }
+
+    function setUserTier(tier) {
+      document.getElementById('tier-casual').className = tier === 'casual'
+        ? 'px-3 py-1 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 font-semibold'
+        : 'px-3 py-1 rounded text-slate-400 hover:text-white';
+      document.getElementById('tier-expert').className = tier === 'expert'
+        ? 'px-3 py-1 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 font-semibold'
+        : 'px-3 py-1 rounded text-slate-400 hover:text-white';
+    }
+
+    function selectProtocol(btn) {
+      document.querySelectorAll('.proto-btn').forEach(b => {
+        b.className = 'proto-btn px-2.5 py-1 rounded border border-slate-700 text-slate-400 hover:text-white';
+      });
+      btn.className = 'proto-btn px-2.5 py-1 rounded border border-purple-400/50 bg-purple-950/40 text-purple-300 font-semibold';
+    }
+
+    function setTrackingRate(btn, rate) {
+      state.trackingRate = rate;
+      document.querySelectorAll('.rate-btn').forEach(b => {
+        b.className = 'rate-btn py-2 rounded border border-slate-700 text-slate-400 hover:text-white';
+      });
+      btn.className = 'rate-btn py-2 rounded border border-cyan-400/50 bg-cyan-950/50 text-cyan-300 font-semibold';
+    }
+
+    function updateSensorGain(val) {
+      state.sensorGain = Number(val);
+      document.getElementById('gain-val-label').textContent = `${val} dB`;
+    }
+
+    function updateHudOpacity(val) {
+      document.getElementById('opacity-val-label').textContent = `${val}%`;
+      document.getElementById('hud-root').style.opacity = val / 100;
+    }
+
+    // =========================================================================
+    // 3. INTERACTIVE AI SIMULATIONS (RSO INJECTION & LOST-IN-SPACE SLEW)
+    // =========================================================================
+    function injectRsoStreak() {
+      const labels = [
+        'RSO REJECTED: LEO SAT-884 (99.6%)',
+        'RSO REJECTED: COSMOS DEBRIS (98.9%)',
+        'RSO REJECTED: ISS PASS MODULE (99.8%)'
+      ];
+      const randomLabel = labels[Math.floor(Math.random() * labels.length)];
+      rsoStreaks.push({
+        x: Math.random() * 0.35 + 0.05,
+        y: Math.random() * 0.5 + 0.1,
+        vx: 0.0022 + Math.random() * 0.001,
+        vy: (Math.random() - 0.3) * 0.0018,
+        len: 38,
+        label: randomLabel
+      });
+    }
+
+    function triggerLostInSpaceSlew(customAngles = null) {
+      state.isSlewing = true;
+      state.slewProgress = 0;
+
+      if (customAngles) {
+        state.attitude.targetRoll = customAngles.roll;
+        state.attitude.targetPitch = customAngles.pitch;
+        state.attitude.targetYaw = customAngles.yaw;
+      } else {
+        state.attitude.targetRoll = Number(((Math.random() - 0.5) * 70).toFixed(2));
+        state.attitude.targetPitch = Number(((Math.random() - 0.5) * 60).toFixed(2));
+        state.attitude.targetYaw = Number((Math.random() * 360).toFixed(2));
+      }
+
+      // Update UI badges to solving state
+      document.getElementById('slew-banner').classList.remove('hidden');
+      document.getElementById('solver-status-text').textContent = 'GNN GRAPH SEARCHING...';
+      document.getElementById('solver-status-text').className = 'text-amber-400 font-semibold animate-pulse';
+      document.getElementById('matched-stars-badge').textContent = 'Matched Stars: 2/5 (Acquiring)';
+      document.getElementById('matched-stars-badge').className = 'text-amber-400';
+      document.getElementById('rms-error-badge').textContent = 'RMS: 4.85"';
+
+      const topBadge = document.getElementById('top-ai-badge');
+      topBadge.className = 'flex items-center gap-2 px-2.5 py-1 rounded border border-amber-500/40 bg-amber-950/40 text-amber-300';
+      document.getElementById('top-ai-text').innerHTML = 'AI SOLVER: <strong>LOST-IN-SPACE ACQUIRING...</strong>';
+    }
+
+    function completeSlewLock() {
+      state.isSlewing = false;
+      document.getElementById('slew-banner').classList.add('hidden');
+      document.getElementById('solver-status-text').textContent = 'WAHBA SVD / QUEST LOCKED';
+      document.getElementById('solver-status-text').className = 'text-emerald-400 font-semibold';
+      document.getElementById('matched-stars-badge').textContent = 'Matched Stars: 5/5';
+      document.getElementById('matched-stars-badge').className = 'text-emerald-400';
+      document.getElementById('rms-error-badge').textContent = `RMS: ${(0.36 + Math.random() * 0.12).toFixed(2)}"`;
+
+      const topBadge = document.getElementById('top-ai-badge');
+      topBadge.className = 'flex items-center gap-2 px-2.5 py-1 rounded border border-emerald-500/30 bg-emerald-950/30 text-emerald-300';
+      document.getElementById('top-ai-text').innerHTML = 'AI SOLVER: <strong>LOST-IN-SPACE LOCK [ACTIVE]</strong>';
+    }
+
+    // Convert Euler angles (degrees) to Quaternion [qx, qy, qz, qw]
+    function eulerToQuaternion(rollDeg, pitchDeg, yawDeg) {
+      const r = (rollDeg * Math.PI) / 360;
+      const p = (pitchDeg * Math.PI) / 360;
+      const y = (yawDeg * Math.PI) / 360;
+
+      const sr = Math.sin(r), cr = Math.cos(r);
+      const sp = Math.sin(p), cp = Math.cos(p);
+      const sy = Math.sin(y), cy = Math.cos(y);
+
+      const qx = sr * cp * cy - cr * sp * sy;
+      const qy = cr * sp * cy + sr * cp * sy;
+      const qz = cr * cp * sy - sr * sp * cy;
+      const qw = cr * cp * cy + sr * sp * sy;
+
+      return [qx.toFixed(3), qy.toFixed(3), qz.toFixed(3), qw.toFixed(3)];
+    }
+
+    // =========================================================================
+    // 4. CANVAS 1: AMBIENT BACKGROUND STARFIELD
+    // =========================================================================
+    const bgCanvas = document.getElementById('bg-stars');
+    const bgCtx = bgCanvas.getContext('2d');
+    const bgStars = Array.from({ length: 130 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      size: Math.random() * 1.4 + 0.3,
+      alpha: Math.random() * 0.7 + 0.15
+    }));
+
+    function drawBgStars() {
+      bgCanvas.width = window.innerWidth;
+      bgCanvas.height = window.innerHeight;
+      bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+      bgStars.forEach(s => {
+        bgCtx.fillStyle = `rgba(203, 213, 225, ${s.alpha})`;
+        bgCtx.beginPath();
+        bgCtx.arc(s.x * bgCanvas.width, s.y * bgCanvas.height, s.size, 0, Math.PI * 2);
+        bgCtx.fill();
+      });
+    }
+
+    // =========================================================================
+    // 5. CANVAS 2: RADAR SKY MAP (AZIMUTH / ZENITH PROJECTION)
+    // =========================================================================
+    const radarCanvas = document.getElementById('radar-canvas');
+    const radarCtx = radarCanvas.getContext('2d');
+    let renderedTargetCoords = [];
+
+    function drawRadar(timeMs) {
+      const size = radarCanvas.clientWidth || 360;
+      const dpr = window.devicePixelRatio || 1;
+      radarCanvas.width = size * dpr;
+      radarCanvas.height = size * dpr;
+      radarCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const cx = size / 2;
+      const cy = size / 2;
+      const maxR = size * 0.43;
+
+      radarCtx.clearRect(0, 0, size, size);
+
+      // Outer & inner altitude rings (0°, 30°, 60°)
+      [1, 0.66, 0.33].forEach((scale, idx) => {
+        radarCtx.beginPath();
+        radarCtx.arc(cx, cy, maxR * scale, 0, Math.PI * 2);
+        radarCtx.strokeStyle = idx === 0 ? 'rgba(34, 211, 238, 0.38)' : 'rgba(34, 211, 238, 0.16)';
+        radarCtx.lineWidth = idx === 0 ? 1.5 : 1;
+        radarCtx.stroke();
+      });
+
+      // Crosshairs
+      radarCtx.strokeStyle = 'rgba(34, 211, 238, 0.15)';
+      radarCtx.lineWidth = 1;
+      radarCtx.beginPath();
+      radarCtx.moveTo(cx - maxR, cy);
+      radarCtx.lineTo(cx + maxR, cy);
+      radarCtx.moveTo(cx, cy - maxR);
+      radarCtx.lineTo(cx, cy + maxR);
+      radarCtx.stroke();
+
+      // Subtle radar sweep cone
+      const sweepAngle = (timeMs * 0.0006) % (Math.PI * 2);
+      const grad = radarCtx.createRadialGradient(cx, cy, 4, cx, cy, maxR);
+      grad.addColorStop(0, 'rgba(34, 211, 238, 0.18)');
+      grad.addColorStop(1, 'rgba(34, 211, 238, 0.01)');
+      radarCtx.fillStyle = grad;
+      radarCtx.beginPath();
+      radarCtx.moveTo(cx, cy);
+      radarCtx.arc(cx, cy, maxR, sweepAngle - 0.35, sweepAngle);
+      radarCtx.closePath();
+      radarCtx.fill();
+
+      // Compass Labels
+      radarCtx.font = '600 11px "JetBrains Mono", monospace';
+      radarCtx.fillStyle = '#22d3ee';
+      radarCtx.textAlign = 'center';
+      radarCtx.fillText('N', cx, cy - maxR - 8);
+      radarCtx.fillText('S', cx, cy + maxR + 16);
+      radarCtx.fillText('E', cx + maxR + 12, cy + 4);
+      radarCtx.fillText('W', cx - maxR - 12, cy + 4);
+
+      radarCtx.font = '500 9px "JetBrains Mono", monospace';
+      radarCtx.fillStyle = 'rgba(34, 211, 238, 0.75)';
+      radarCtx.fillText('NE', cx + maxR * 0.76, cy - maxR * 0.74);
+      radarCtx.fillText('NW', cx - maxR * 0.76, cy - maxR * 0.74);
+      radarCtx.fillText('ZENITH', cx, cy - 6);
+
+      // Plot Sky Targets
+      renderedTargetCoords = [];
+      radarTargets.forEach(t => {
+        const r = maxR * (1 - t.el / 90);
+        const rad = ((t.az - 90) * Math.PI) / 180;
+        const tx = cx + r * Math.cos(rad);
+        const ty = cy + r * Math.sin(rad);
+        renderedTargetCoords.push({ ...t, x: tx, y: ty });
+
+        const isSelected = state.selectedTarget === t.id;
+
+        if (isSelected) {
+          radarCtx.beginPath();
+          radarCtx.arc(tx, ty, 11, 0, Math.PI * 2);
+          radarCtx.strokeStyle = '#22d3ee';
+          radarCtx.lineWidth = 1.5;
+          radarCtx.stroke();
         }
 
-        const starCanvas = document.getElementById('starfieldCanvas');
-        const starCtx = starCanvas.getContext('2d');
-        let stars = [];
-
-        function initStars() {
-            starCanvas.width = window.innerWidth;
-            starCanvas.height = window.innerHeight;
-            stars = [];
-            const count = Math.floor((starCanvas.width * starCanvas.height) / 3000);
-            for (let i = 0; i < count; i++) {
-                stars.push({
-                    x: Math.random() * starCanvas.width,
-                    y: Math.random() * starCanvas.height,
-                    radius: Math.random() * 1.2,
-                    alpha: Math.random(),
-                    speed: 0.005 + Math.random() * 0.015
-                });
-            }
+        if (t.type === 'planet') {
+          radarCtx.fillStyle = isSelected ? '#22d3ee' : '#f8fafc';
+          radarCtx.beginPath();
+          radarCtx.arc(tx, ty, 3.8, 0, Math.PI * 2);
+          radarCtx.fill();
+        } else {
+          // Diamond marker for Messier deep-sky objects
+          radarCtx.strokeStyle = '#c084fc';
+          radarCtx.lineWidth = 1.3;
+          radarCtx.strokeRect(tx - 3, ty - 3, 6, 6);
         }
 
-        function drawStars() {
-            starCtx.clearRect(0, 0, starCanvas.width, starCanvas.height);
-            starCtx.fillStyle = '#ffffff';
-            stars.forEach(s => {
-                s.alpha += s.speed;
-                if (s.alpha > 1 || s.alpha < 0) s.speed = -s.speed;
-                starCtx.globalAlpha = Math.max(0.1, Math.min(1, s.alpha));
-                starCtx.beginPath();
-                starCtx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
-                starCtx.fill();
-            });
-            requestAnimationFrame(drawStars);
+        radarCtx.font = isSelected ? '700 10px "JetBrains Mono", monospace' : '500 9px "JetBrains Mono", monospace';
+        radarCtx.fillStyle = isSelected ? '#22d3ee' : '#cbd5e1';
+        radarCtx.textAlign = 'left';
+        radarCtx.fillText(t.label, tx + 8, ty + 3);
+      });
+    }
+
+    // Click handler for selecting targets on the Radar Sky Map
+    radarCanvas.addEventListener('click', (e) => {
+      const rect = radarCanvas.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const clickY = e.clientY - rect.top;
+
+      for (const t of renderedTargetCoords) {
+        const dist = Math.hypot(clickX - t.x, clickY - t.y);
+        if (dist < 18) {
+          state.selectedTarget = t.id;
+          document.getElementById('target-name').textContent = t.label;
+          document.getElementById('target-coords').textContent = t.info;
+          document.getElementById('target-meta').textContent = t.meta;
+          triggerLostInSpaceSlew({ roll: t.roll, pitch: t.pitch, yaw: t.yaw });
+          break;
         }
+      }
+    });
 
-        const skyCanvas = document.getElementById('skyMapCanvas');
-        const skyCtx = skyCanvas.getContext('2d');
+    // =========================================================================
+    // 6. CANVAS 3: AI OPTICAL CMOS SENSOR & GNN/CNN OVERLAY
+    // =========================================================================
+    const cmosCanvas = document.getElementById('cmos-canvas');
+    const cmosCtx = cmosCanvas.getContext('2d');
 
-        const targets = [
-            { name: 'Saturn', ra: 0.35, dec: 0.25, info: 'E 20.8° · 8.504 AU', color: '#67e8f9' },
-            { name: 'M51', ra: -0.38, dec: 0.45, info: 'Whirlpool Galaxy · Mag 8.4', color: '#c084fc' },
-            { name: 'M31', ra: 0.48, dec: -0.18, info: 'Andromeda Galaxy · 2.5M ly', color: '#c084fc' },
-            { name: 'M13', ra: -0.22, dec: -0.28, info: 'Hercules Cluster · Mag 5.8', color: '#c084fc' },
-            { name: 'M57', ra: -0.10, dec: -0.12, info: 'Ring Nebula · Mag 8.8', color: '#c084fc' },
-            { name: 'M27', ra: 0.08, dec: -0.38, info: 'Dumbbell Nebula · Mag 7.5', color: '#c084fc' }
-        ];
+    function drawCmosSensor() {
+      const w = cmosCanvas.clientWidth || 460;
+      const h = cmosCanvas.clientHeight || 340;
+      const dpr = window.devicePixelRatio || 1;
+      cmosCanvas.width = w * dpr;
+      cmosCanvas.height = h * dpr;
+      cmosCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        let selectedTarget = targets[0];
+      // Deep monochrome CMOS sensor background
+      cmosCtx.fillStyle = '#03060c';
+      cmosCtx.fillRect(0, 0, w, h);
 
-        function resizeSkyCanvas() {
-            if (!skyCanvas.parentElement) return;
-            skyCanvas.width = skyCanvas.parentElement.clientWidth;
-            skyCanvas.height = skyCanvas.parentElement.clientHeight;
-            drawSkyMap();
-        }
+      // Subtle sensor pixel grid & read-noise grain scaled by CMOS Sensor Gain slider
+      const noiseCount = Math.floor(state.sensorGain * 9);
+      for (let i = 0; i < noiseCount; i++) {
+        const nx = Math.random() * w;
+        const ny = Math.random() * h;
+        const intensity = Math.random() * (0.12 + state.sensorGain * 0.006);
+        cmosCtx.fillStyle = `rgba(148, 197, 215, ${intensity})`;
+        cmosCtx.fillRect(nx, ny, 1.5, 1.5);
+      }
 
-        function drawSkyMap() {
-            if (activeViewName !== 'feed') return;
+      // Optical sensor bore-sight reticle in center
+      cmosCtx.strokeStyle = 'rgba(34, 211, 238, 0.16)';
+      cmosCtx.lineWidth = 1;
+      cmosCtx.beginPath();
+      cmosCtx.moveTo(w / 2 - 14, h / 2);
+      cmosCtx.lineTo(w / 2 + 14, h / 2);
+      cmosCtx.moveTo(w / 2, h / 2 - 14);
+      cmosCtx.lineTo(w / 2, h / 2 + 14);
+      cmosCtx.stroke();
 
-            const w = skyCanvas.width;
-            const h = skyCanvas.height;
-            const cx = w / 2;
-            const cy = h / 2;
-            const radius = Math.min(w, h) * 0.42;
+      // Drift speed (faster during Lost-in-Space slews)
+      const driftMult = state.isSlewing ? 16 : (state.trackingRate === 'STOPPED' ? 0 : 1);
 
-            skyCtx.clearRect(0, 0, w, h);
+      // Render background dim stars
+      dimCmosStars.forEach(s => {
+        s.nx = (s.nx + 0.00018 * driftMult) % 1;
+        s.ny = (s.ny + 0.00009 * driftMult) % 1;
+        cmosCtx.fillStyle = `rgba(226, 232, 240, ${s.alpha})`;
+        cmosCtx.beginPath();
+        cmosCtx.arc(s.nx * w, s.ny * h, s.r, 0, Math.PI * 2);
+        cmosCtx.fill();
+      });
 
-            skyCtx.fillStyle = '#030814';
-            skyCtx.beginPath();
-            skyCtx.arc(cx, cy, radius, 0, Math.PI * 2);
-            skyCtx.fill();
+      // Update & render guide stars (Point Spread Function glow)
+      const starPixels = guideStars.map(star => {
+        star.nx = (star.nx + star.vx * driftMult) % 1;
+        star.ny = (star.ny + star.vy * driftMult) % 1;
+        const px = star.nx * w;
+        const py = star.ny * h;
 
-            skyCtx.strokeStyle = 'rgba(0, 240, 255, 0.2)';
-            skyCtx.lineWidth = 1;
-            [0.3, 0.65, 1.0].forEach(rRatio => {
-                skyCtx.beginPath();
-                skyCtx.arc(cx, cy, radius * rRatio, 0, Math.PI * 2);
-                skyCtx.stroke();
-            });
+        // PSF Gaussian halo
+        const glow = cmosCtx.createRadialGradient(px, py, 0.5, px, py, 10);
+        glow.addColorStop(0, '#ffffff');
+        glow.addColorStop(0.35, 'rgba(186, 230, 253, 0.85)');
+        glow.addColorStop(1, 'rgba(34, 211, 238, 0)');
+        cmosCtx.fillStyle = glow;
+        cmosCtx.beginPath();
+        cmosCtx.arc(px, py, 10, 0, Math.PI * 2);
+        cmosCtx.fill();
 
-            skyCtx.strokeStyle = 'rgba(0, 240, 255, 0.25)';
-            skyCtx.beginPath();
-            skyCtx.moveTo(cx - radius, cy); skyCtx.lineTo(cx + radius, cy);
-            skyCtx.moveTo(cx, cy - radius); skyCtx.lineTo(cx, cy + radius);
-            skyCtx.stroke();
+        return { ...star, px, py };
+      });
 
-            skyCtx.fillStyle = '#00f0ff';
-            skyCtx.font = 'bold 12px JetBrains Mono';
-            skyCtx.fillText('N', cx - 4, cy - radius + 18);
-            skyCtx.fillText('S', cx - 4, cy + radius - 8);
-            skyCtx.fillText('E', cx + radius - 18, cy + 4);
-            skyCtx.fillText('W', cx - radius + 8, cy + 4);
-            skyCtx.fillText('NW', cx - radius * 0.6, cy - radius * 0.6);
-            skyCtx.fillText('NE', cx + radius * 0.52, cy - radius * 0.6);
-            skyCtx.fillText('ZENITH', cx - 20, cy + 24);
+      // AI GNN Constellation Triangle Edges & CNN Sub-pixel Centroid Reticles
+      if (state.aiOverlayActive) {
+        // Draw GNN triangle matching edges between guide stars
+        cmosCtx.strokeStyle = state.isSlewing
+          ? 'rgba(245, 158, 11, 0.35)'
+          : 'rgba(34, 211, 238, 0.32)';
+        cmosCtx.lineWidth = 1;
+        cmosCtx.setLineDash(state.isSlewing ? [4, 4] : []);
 
-            targets.forEach(t => {
-                const tx = cx + t.ra * radius * 1.5;
-                const ty = cy + t.dec * radius * 1.5;
-
-                skyCtx.strokeStyle = t.color;
-                skyCtx.lineWidth = 1.5;
-                skyCtx.beginPath();
-                skyCtx.moveTo(tx, ty - 5);
-                skyCtx.lineTo(tx + 5, ty);
-                skyCtx.lineTo(tx, ty + 5);
-                skyCtx.lineTo(tx - 5, ty);
-                skyCtx.closePath();
-                skyCtx.stroke();
-
-                skyCtx.fillStyle = '#ffffff';
-                skyCtx.font = '10px JetBrains Mono';
-                skyCtx.fillText(t.name, tx + 8, ty + 3);
-            });
-
-            const stx = cx + selectedTarget.ra * radius * 1.5;
-            const sty = cy + selectedTarget.dec * radius * 1.5;
-
-            skyCtx.strokeStyle = '#00f0ff';
-            skyCtx.lineWidth = 2;
-            skyCtx.beginPath();
-            skyCtx.arc(stx, sty, 12, 0, Math.PI * 2);
-            skyCtx.stroke();
-        }
-
-        skyCanvas.addEventListener('click', (e) => {
-            const rect = skyCanvas.getBoundingClientRect();
-            const mx = e.clientX - rect.left;
-            const my = e.clientY - rect.top;
-            const cx = skyCanvas.width / 2;
-            const cy = skyCanvas.height / 2;
-            const radius = Math.min(skyCanvas.width, skyCanvas.height) * 0.42;
-
-            targets.forEach(t => {
-                const tx = cx + t.ra * radius * 1.5;
-                const ty = cy + t.dec * radius * 1.5;
-                const dist = Math.hypot(mx - tx, my - ty);
-                if (dist < 22) {
-                    selectedTarget = t;
-                    document.getElementById('hudSelectedTarget').innerText = t.name;
-                    document.getElementById('hudCoordinates').innerText = t.info;
-                    drawSkyMap();
-                }
-            });
+        const edges = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0], [1, 3]];
+        edges.forEach(([a, b]) => {
+          const sa = starPixels[a];
+          const sb = starPixels[b];
+          // Only draw edge if stars haven't wrapped across opposite edges
+          if (Math.hypot(sa.px - sb.px, sa.py - sb.py) < w * 0.65) {
+            cmosCtx.beginPath();
+            cmosCtx.moveTo(sa.px, sa.py);
+            cmosCtx.lineTo(sb.px, sb.py);
+            cmosCtx.stroke();
+          }
         });
+        cmosCtx.setLineDash([]);
 
-        function startClocks() {
-            setInterval(() => {
-                const now = new Date();
+        // Draw Sub-pixel Centroid Reticles + Confidence Labels
+        starPixels.forEach((s, idx) => {
+          const locked = !state.isSlewing || idx < 2;
+          const color = locked ? '#22d3ee' : '#f59e0b';
 
-                const gastHrs = String(now.getUTCHours()).padStart(2, '0');
-                const gastMins = String(now.getUTCMinutes()).padStart(2, '0');
-                const gastSecs = String(now.getUTCSeconds()).padStart(2, '0');
-                document.getElementById('gastClock').innerText = `GAST: ${gastHrs}:${gastMins}:${gastSecs}`;
+          cmosCtx.strokeStyle = color;
+          cmosCtx.lineWidth = 1.2;
+          cmosCtx.strokeRect(s.px - 11, s.py - 11, 22, 22);
 
-                const siderealSecs = Math.floor(now.getTime() / 1000) % 86400;
-                const hrs = String(Math.floor(siderealSecs / 3600)).padStart(2, '0');
-                const mins = String(Math.floor((siderealSecs % 3600) / 60)).padStart(2, '0');
-                const secs = String(Math.floor(siderealSecs % 60)).padStart(2, '0');
-                document.getElementById('siderealClock').innerText = `${hrs}:${mins}:${secs}`;
-            }, 1000);
-
-            setInterval(() => {
-                const lat = 135 + Math.floor(Math.random() * 20);
-                document.getElementById('pingValue').innerText = `${lat} ms`;
-                const barWidth = Math.min(100, Math.max(10, (lat / 300) * 100));
-                document.getElementById('pingBar').style.width = `${barWidth}%`;
-            }, 2500);
-
-            let secCount = 31;
-            setInterval(() => {
-                secCount++;
-                const mins = String(Math.floor(secCount / 60)).padStart(2, '0');
-                const secs = String(secCount % 60).padStart(2, '0');
-                document.getElementById('sessionTimer').innerText = `00:${mins}:${secs}`;
-            }, 1000);
-        }
-
-        function setTrackingRate(btn) {
-            document.querySelectorAll('.tracking-button').forEach(b => {
-                b.className = 'px-3 py-1.5 bg-black/60 border border-slate-700 text-slate-400 text-xs rounded text-center tracking-button';
-            });
-            btn.className = 'px-3 py-1.5 bg-cyan-950 border border-cyan-400 text-cyan-200 text-xs rounded font-bold text-center tracking-button';
-        }
-
-        function setMountProtocol(protocol) {
-            const btnUsb = document.getElementById('btnUsb');
-            const btnBle = document.getElementById('btnBle');
-            const btnSim = document.getElementById('btnSim');
-
-            [btnUsb, btnBle, btnSim].forEach(b => {
-                b.className = 'px-3 py-1 bg-black/60 border border-slate-700 text-slate-300 rounded text-xs flex items-center gap-1.5';
-            });
-
-            if (protocol === 'usb') {
-                btnUsb.className = 'px-3 py-1 bg-cyan-950 border border-cyan-400 text-cyan-200 font-bold rounded text-xs flex items-center gap-1.5';
-            } else if (protocol === 'ble') {
-                btnBle.className = 'px-3 py-1 bg-cyan-950 border border-cyan-400 text-cyan-200 font-bold rounded text-xs flex items-center gap-1.5';
-            } else {
-                btnSim.className = 'px-3 py-1 bg-purple-950/60 border border-purple-500 text-purple-300 font-bold rounded text-xs flex items-center gap-1.5';
-            }
-        }
-
-        function updateLocation(val) {
-            const locations = {
-                mauna: "Mauna Kea Observatories — 19.82°, -155.47° · Elev 4207m",
-                palomar: "Palomar Observatory — 33.35°, -116.86° · Elev 1706m",
-                greenwich: "Royal Observatory Greenwich — 51.47°, 0.00° · Elev 46m",
-                griffith: "Griffith Observatory — 34.11°, -118.30° · Elev 346m",
-                vlt: "Very Large Telescope (VLT) — -24.62°, -70.40° · Elev 2635m"
-            };
-            document.getElementById('currentLocText').innerText = locations[val] || locations.mauna;
-        }
-
-        document.getElementById('opacitySlider').addEventListener('input', (e) => {
-            const val = e.target.value;
-            document.getElementById('opacityVal').innerText = `${val}%`;
-            document.getElementById('viewTelemetry').style.opacity = val / 100;
+          // Corner ticks
+          cmosCtx.font = '600 9.5px "JetBrains Mono", monospace';
+          cmosCtx.fillStyle = color;
+          const confDisplay = ((s.conf - (state.sensorGain * 0.0006)) * 100).toFixed(1);
+          cmosCtx.fillText(`${s.name} (${confDisplay}%)`, s.px + 14, s.py - 3);
         });
+      }
 
-        function setSkyMode(mode) {
-            const cBtn = document.getElementById('modeCasual');
-            const eBtn = document.getElementById('modeExpert');
-            if (mode === 'casual') {
-                cBtn.className = 'px-3 py-1 text-cyan-300 bg-cyan-950/80 font-bold';
-                eBtn.className = 'px-3 py-1 text-slate-400 bg-black/60 hover:text-white border-l border-cyan-500/30';
-            } else {
-                eBtn.className = 'px-3 py-1 text-cyan-300 bg-cyan-950/80 font-bold border-l border-cyan-500/30';
-                cBtn.className = 'px-3 py-1 text-slate-400 bg-black/60 hover:text-white';
-            }
-        }
+      // Render & Reject Moving Resident Space Objects (RSOs / Satellites)
+      rsoStreaks.forEach(rso => {
+        rso.x += rso.vx;
+        rso.y += rso.vy;
+        if (rso.x > 1.15) rso.x = -0.1;
+        if (rso.y > 1.15) rso.y = 0.1;
 
-        function toggleAnimateMode() {
-            animateModeActive = !animateModeActive;
-            const btn = document.getElementById('toggleAnimBtn');
-            btn.innerText = animateModeActive ? 'Active' : 'Disabled';
-            btn.className = animateModeActive
-                ? 'px-2.5 py-1 bg-cyan-500 text-black font-bold rounded hover:bg-cyan-400'
-                : 'px-2.5 py-1 bg-slate-800 text-slate-400 rounded';
-        }
+        const rx = rso.x * w;
+        const ry = rso.y * h;
+        const angle = Math.atan2(rso.vy, rso.vx);
+        const ex = rx - Math.cos(angle) * rso.len;
+        const ey = ry - Math.sin(angle) * rso.len;
 
-        window.onload = function() {
-            initStars();
-            drawStars();
-            startClocks();
-            window.addEventListener('resize', () => {
-                initStars();
-                resizeSkyCanvas();
-            });
+        // Satellite streak line
+        cmosCtx.strokeStyle = 'rgba(251, 191, 36, 0.9)';
+        cmosCtx.lineWidth = 2;
+        cmosCtx.beginPath();
+        cmosCtx.moveTo(ex, ey);
+        cmosCtx.lineTo(rx, ry);
+        cmosCtx.stroke();
+
+        // AI RSO Rejection Bounding Box
+        if (state.aiOverlayActive) {
+          cmosCtx.save();
+          cmosCtx.setLineDash([3, 3]);
+          cmosCtx.strokeStyle = '#f59e0b';
+          cmosCtx.lineWidth = 1.2;
+          const minX = Math.min(rx, ex) - 8;
+          const minY = Math.min(ry, ey) - 8;
+          const boxW = Math.abs(rx - ex) + 16;
+          const boxH = Math.abs(ry - ey) + 16;
+          cmosCtx.strokeRect(minX, minY, boxW, boxH);
+          cmosCtx.restore();
+
+          cmosCtx.font = '700 9px "JetBrains Mono", monospace';
+          cmosCtx.fillStyle = '#fbbf24';
+          cmosCtx.fillText(rso.label, minX, minY - 5);
         }
-    </script>
+      });
+
+      // Keep max 3 active RSO streaks so canvas remains clean
+      if (rsoStreaks.length > 3) {
+        rsoStreaks = rsoStreaks.slice(-3);
+      }
+    }
+
+    // =========================================================================
+    // 7. LIVE TELEMETRY & ANIMATION LOOP
+    // =========================================================================
+    function updateAttitudeNumbers() {
+      if (state.isSlewing) {
+        state.slewProgress += 0.025;
+        state.attitude.roll += (state.attitude.targetRoll - state.attitude.roll) * 0.12;
+        state.attitude.pitch += (state.attitude.targetPitch - state.attitude.pitch) * 0.12;
+        state.attitude.yaw += (state.attitude.targetYaw - state.attitude.yaw) * 0.12;
+
+        if (state.slewProgress >= 1) {
+          completeSlewLock();
+        }
+      } else {
+        // Subtle sidereal tracking micro-drift
+        state.attitude.yaw = (state.attitude.yaw + 0.002) % 360;
+      }
+
+      const r = state.attitude.roll;
+      const p = state.attitude.pitch;
+      const y = state.attitude.yaw;
+
+      const rStr = (r >= 0 ? '+' : '') + r.toFixed(2) + '°';
+      const pStr = (p >= 0 ? '+' : '') + p.toFixed(2) + '°';
+      const yStr = y.toFixed(2) + '°';
+
+      document.getElementById('euler-readout').textContent = `${rStr} / ${pStr} / ${yStr}`;
+      const [qx, qy, qz, qw] = eulerToQuaternion(r, p, y);
+      document.getElementById('quat-readout').textContent = `[${qx}, ${qy}, ${qz}, ${qw}]`;
+    }
+
+    // Update Clocks & Telemetry once per second
+    setInterval(() => {
+      const now = new Date();
+      const timeStr = now.toTimeString().split(' ')[0];
+      document.getElementById('gst-clock').textContent = timeStr;
+      document.getElementById('gast-clock').textContent = `GAST: ${timeStr}`;
+
+      state.sessionSeconds += 1;
+      const hrs = String(Math.floor(state.sessionSeconds / 3600)).padStart(2, '0');
+      const mins = String(Math.floor((state.sessionSeconds % 3600) / 60)).padStart(2, '0');
+      const secs = String(state.sessionSeconds % 60).padStart(2, '0');
+      document.getElementById('session-timer').textContent = `${hrs}:${mins}:${secs}`;
+
+      // Simulated microservice latency jitter
+      const latency = 112 + Math.floor(Math.random() * 24);
+      document.getElementById('latency-val').textContent = `${latency} ms`;
+      document.getElementById('latency-bar').style.width = `${Math.min(100, (latency / 500) * 100)}%`;
+    }, 1000);
+
+    function mainLoop(timestamp) {
+      updateAttitudeNumbers();
+      if (state.route === 'sky') {
+        if (state.viewportMode !== 'sensor') drawRadar(timestamp);
+        if (state.viewportMode !== 'radar') drawCmosSensor();
+      }
+      requestAnimationFrame(mainLoop);
+    }
+
+    window.addEventListener('resize', drawBgStars);
+
+    window.onload = () => {
+      drawBgStars();
+      switchRoute('sky');
+      setViewportMode('split');
+      requestAnimationFrame(mainLoop);
+    };
+  </script>
 </body>
 </html>
