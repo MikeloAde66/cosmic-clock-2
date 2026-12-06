@@ -124,6 +124,47 @@ const STAR_TRACKER_VOID_WARPS = [
   { dx: 47.5, dy: -25.5, dur: 27.6, delay: -27.6, size: 1.8, peak: 0.36 },
   { dx: 48.6, dy: -10.9, dur: 31.2, delay: -3.3, size: 2.0, peak: 0.38 },
 ] as const;
+
+// Two more layers (2026-12-06, same session): STAR_TRACKER_VOID_FLARES
+// drives small, brief "swelling light" bursts that each spend most of
+// their own cycle invisible before flashing once and fading -- every
+// entry has its own duration AND delay, so the 16 flashes land at
+// unpredictable-feeling moments relative to each other rather than all
+// firing together. STAR_TRACKER_VOID_CLOUDS drives a handful of large,
+// near-transparent cloud puffs that fade in, drift a good distance
+// across the screen, and fade out again, instead of breathing in place
+// like the nebula blobs above. See the long comment above
+// .star-tracker-void-flare-layer in globals.css for the full rationale.
+const STAR_TRACKER_VOID_FLARES = [
+  { top: '75.1%', left: '33.0%', size: 2.5, dur: 51.3, delay: -5.9, peak: 0.77, glow: 14 },
+  { top: '58.4%', left: '16.4%', size: 3.4, dur: 39.0, delay: -33.2, peak: 0.61, glow: 18 },
+  { top: '19.4%', left: '77.8%', size: 3.1, dur: 51.8, delay: -9.5, peak: 0.71, glow: 9 },
+  { top: '73.3%', left: '52.1%', size: 2.5, dur: 27.3, delay: -2.2, peak: 0.67, glow: 14 },
+  { top: '43.0%', left: '67.8%', size: 2.2, dur: 51.9, delay: -51.0, peak: 0.86, glow: 15 },
+  { top: '79.6%', left: '11.7%', size: 3.0, dur: 23.0, delay: -18.0, peak: 0.79, glow: 9 },
+  { top: '43.6%', left: '74.5%', size: 3.2, dur: 24.6, delay: -23.0, peak: 0.62, glow: 16 },
+  { top: '90.7%', left: '72.1%', size: 4.1, dur: 40.2, delay: -8.8, peak: 0.77, glow: 15 },
+  { top: '72.4%', left: '38.4%', size: 4.1, dur: 21.3, delay: -10.6, peak: 0.61, glow: 12 },
+  { top: '92.0%', left: '13.8%', size: 4.2, dur: 54.4, delay: -37.4, peak: 0.62, glow: 13 },
+  { top: '65.6%', left: '11.8%', size: 2.7, dur: 23.5, delay: -19.8, peak: 0.92, glow: 17 },
+  { top: '70.8%', left: '56.0%', size: 2.1, dur: 38.3, delay: -29.1, peak: 0.86, glow: 8 },
+  { top: '4.7%', left: '11.1%', size: 4.0, dur: 24.3, delay: -9.5, peak: 0.77, glow: 17 },
+  { top: '16.1%', left: '27.1%', size: 3.7, dur: 23.3, delay: -3.8, peak: 0.61, glow: 18 },
+  { top: '24.8%', left: '49.1%', size: 2.8, dur: 57.3, delay: -40.8, peak: 0.81, glow: 13 },
+  { top: '27.8%', left: '80.2%', size: 2.2, dur: 43.6, delay: -12.9, peak: 0.7, glow: 13 },
+] as const;
+
+const STAR_TRACKER_VOID_CLOUDS = [
+  { top: '15.1%', left: '35.3%', size: '15.1vw', dur: 76.7, delay: -10.8, peak: 0.06, dx: '51.3vw', dy: '6.3vh' },
+  { top: '62.3%', left: '-0.9%', size: '29.2vw', dur: 109.6, delay: -50.4, peak: 0.09, dx: '-45.9vw', dy: '-5.3vh' },
+  { top: '66.3%', left: '21.4%', size: '18.0vw', dur: 152.8, delay: -133.2, peak: 0.12, dx: '34.7vw', dy: '8.6vh' },
+  { top: '77.6%', left: '49.2%', size: '30.0vw', dur: 118.0, delay: -88.4, peak: 0.11, dx: '-40.7vw', dy: '13.3vh' },
+  { top: '20.4%', left: '67.5%', size: '28.0vw', dur: 150.9, delay: -99.4, peak: 0.12, dx: '33.2vw', dy: '-6.5vh' },
+  { top: '28.8%', left: '51.4%', size: '14.8vw', dur: 157.0, delay: -92.5, peak: 0.09, dx: '45.3vw', dy: '2.7vh' },
+  { top: '68.5%', left: '66.7%', size: '15.9vw', dur: 137.3, delay: -17.6, peak: 0.11, dx: '-44.6vw', dy: '-8.5vh' },
+  { top: '41.3%', left: '38.0%', size: '29.3vw', dur: 82.8, delay: -58.2, peak: 0.06, dx: '38.6vw', dy: '-8.9vh' },
+  { top: '59.9%', left: '-2.3%', size: '20.5vw', dur: 163.3, delay: -138.9, peak: 0.06, dx: '25.1vw', dy: '-1.0vh' },
+] as const;
 import Starfield from '@/components/Starfield';
 import FactChecker from '@/components/FactChecker';
 import PodsModule, { type StudioOneHandoffTrack } from '@/components/PodsModule';
@@ -782,6 +823,27 @@ useContextMenuShare();
               />
             ))}
           </div>
+          <div className="star-tracker-void-cloud-layer">
+            {STAR_TRACKER_VOID_CLOUDS.map((c, i) => (
+              <div
+                key={i}
+                className="star-tracker-void-cloud"
+                style={
+                  {
+                    top: c.top,
+                    left: c.left,
+                    width: c.size,
+                    height: c.size,
+                    '--dur': `${c.dur}s`,
+                    '--delay': `${c.delay}s`,
+                    '--peak': c.peak,
+                    '--dx': c.dx,
+                    '--dy': c.dy,
+                  } as React.CSSProperties
+                }
+              />
+            ))}
+          </div>
           <div className="star-tracker-void-static" />
           <div className="star-tracker-void-twinkle-layer">
             {STAR_TRACKER_VOID_TWINKLES.map((s, i) => (
@@ -814,6 +876,25 @@ useContextMenuShare();
                     '--peak': s.peak,
                     '--dx': `${s.dx}vmax`,
                     '--dy': `${s.dy}vmax`,
+                  } as React.CSSProperties
+                }
+              />
+            ))}
+          </div>
+          <div className="star-tracker-void-flare-layer">
+            {STAR_TRACKER_VOID_FLARES.map((f, i) => (
+              <span
+                key={i}
+                className="star-tracker-void-flare"
+                style={
+                  {
+                    top: f.top,
+                    left: f.left,
+                    '--size': `${f.size}px`,
+                    '--dur': `${f.dur}s`,
+                    '--delay': `${f.delay}s`,
+                    '--peak': f.peak,
+                    '--glow': `${f.glow}px`,
                   } as React.CSSProperties
                 }
               />

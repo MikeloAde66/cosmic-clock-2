@@ -1079,10 +1079,111 @@ body {
   }
 }
 
+/* Two more layers (2026-12-06, same session): .star-tracker-void-flare
+   is the "baby flashes out of nowhere but somewhere" layer -- 16 points,
+   each quiet for ~80% of its own (20-58s) cycle, then swelling to a brief
+   soft-glow flash and fading again. Every instance has its own duration
+   AND its own negative delay (offset into its own cycle, not synced to
+   the others), so with 16 different cycle lengths running at once the
+   flashes land at unpredictable moments relative to each other -- the
+   "orchestrating a symphony" timing the brief asked for, achieved by
+   varying the numbers rather than anything stochastic at runtime (same
+   fixed-array, no-Math.random()-per-render rule as every other layer
+   here). .star-tracker-void-cloud is the "tiny puffs of space clouds
+   pass by occasionally" layer -- bigger and far more transparent than
+   the nebula washes above (peak opacity 0.05-0.13 vs. the nebula's
+   0.1-0.16), each one fading in, drifting 25-55vw across the screen, and
+   fading out again over a long (75-165s) cycle, rather than breathing in
+   place like the nebula blobs do. */
+.star-tracker-void-flare-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.star-tracker-void-flare {
+  position: absolute;
+  width: var(--size, 3px);
+  height: var(--size, 3px);
+  border-radius: 9999px;
+  background: #fff;
+  opacity: 0;
+  box-shadow: 0 0 var(--glow, 12px) var(--glow, 12px) rgba(255, 255, 255, 0.5);
+  animation-name: star-tracker-void-flare-burst;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-duration: var(--dur, 30s);
+  animation-delay: var(--delay, 0s);
+  will-change: transform, opacity;
+}
+@keyframes star-tracker-void-flare-burst {
+  0%,
+  80% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  88% {
+    transform: scale(1.15);
+    opacity: var(--peak, 0.8);
+  }
+  94% {
+    transform: scale(1);
+    opacity: calc(var(--peak, 0.8) * 0.55);
+  }
+  100% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+
+.star-tracker-void-cloud-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.star-tracker-void-cloud {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(ellipse at center, rgba(210, 215, 255, 0.9), transparent 70%);
+  filter: blur(45px);
+  opacity: 0;
+  animation-name: star-tracker-void-cloud-pass;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-duration: var(--dur, 110s);
+  animation-delay: var(--delay, 0s);
+  will-change: transform, opacity;
+}
+@keyframes star-tracker-void-cloud-pass {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--peak, 0.1);
+  }
+  50% {
+    transform: translate(calc(var(--dx) * 0.5), calc(var(--dy) * 0.5));
+    opacity: var(--peak, 0.1);
+  }
+  90% {
+    opacity: 0;
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy));
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .star-tracker-void-nebula-blob,
   .star-tracker-void-twinkle,
-  .star-tracker-void-warp {
+  .star-tracker-void-warp,
+  .star-tracker-void-flare,
+  .star-tracker-void-cloud {
     animation: none;
   }
   .star-tracker-void-nebula-blob {
@@ -1093,5 +1194,11 @@ body {
   }
   .star-tracker-void-warp {
     display: none;
+  }
+  .star-tracker-void-flare {
+    display: none;
+  }
+  .star-tracker-void-cloud {
+    opacity: calc(var(--peak, 0.1) * 0.6);
   }
 }
