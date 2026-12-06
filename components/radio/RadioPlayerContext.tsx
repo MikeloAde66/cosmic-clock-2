@@ -241,13 +241,12 @@ export function RadioPlayerProvider({ children }: { children: React.ReactNode })
   const [dailyQueueEnabled, setDailyQueueEnabled] = useState(false);
   const [activeDailyQueueLabel, setActiveDailyQueueLabel] = useState<string | null>(null);
 
-  // Primes BBC World Service (bbc-world) into the persistent bottom bar on
-  // load, so it's the station shown/queued the instant the app opens — news
-  // over music on the theory that everyone's at least a little familiar
-  // with the news, where a music pick might not suit every listener's
-  // taste. This is a 'live'-kind station, so priming it is just setting the
-  // direct streamUrl (no async queue fetch needed, unlike a 'vault' station
-  // such as the old 432Hz default).
+  // Primes 432Hz Cosmic Instrumental Stream (vault-432hz) into the
+  // persistent bottom bar on load, so it's the station shown/queued the
+  // instant the app opens. This is a 'vault'-kind station, so priming it
+  // means an async fetch of its queue from /api/radio/queue (the Vault/
+  // Supabase-backed track list) rather than a direct streamUrl like a
+  // 'live' station (e.g. bbc-world) would use.
   // Deliberately does NOT call .play() here: real autoplay-with-sound
   // with no prior user gesture is blocked by every major browser, and
   // forcing it would either silently fail or surface as a false "error"
@@ -256,7 +255,7 @@ export function RadioPlayerProvider({ children }: { children: React.ReactNode })
   // click (already wired in GlobalPlayerBar) starts it for real — the
   // listener decides when anything actually plays.
   useEffect(() => {
-    const defaultStation = RADIO_STATIONS.find((s) => s.id === 'bbc-world');
+    const defaultStation = RADIO_STATIONS.find((s) => s.id === 'vault-432hz');
     if (!defaultStation) return;
     setStation(defaultStation);
 
