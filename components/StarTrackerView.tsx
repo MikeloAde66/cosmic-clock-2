@@ -56,11 +56,6 @@ const HOUSING_SHADOW_SM =
   'inset 0 1px 1px rgba(226,230,236,0.3), inset 0 -2px 4px rgba(0,0,0,0.65), 0 6px 16px -6px rgba(0,0,0,0.8)';
 const LIGHTWORK_GREEN = '#33CCCC';
 
-// Literal first-contact line — both the input's placeholder and the greeting
-// spoken aloud once on mount (see the mount effect near speakNarrative
-// below), kept as one constant so the two can't drift apart.
-const KALI_GREETING = "Welcome. I'm Kali, What's on your mind?";
-
 const TRACKED_BODIES: AstroBody[] = [
   AstroBody.Sun,
   AstroBody.Moon,
@@ -337,8 +332,10 @@ export default function StarTrackerView({ onBack, onAskKali }: StarTrackerViewPr
   // not a fixed "always the Sun" default.
   const hasAutoSelectedRef = useRef(false);
 
-  // Pan/zoom state for the sky dome — drag to pan, wheel to zoom.
-  const [view, setView] = useState({ scale: 1, tx: 0, ty: 0 });
+  // Pan/zoom state for the sky dome — drag to pan, wheel to zoom. Default
+  // scale is 1.1 (FOV 161°), a slightly closer starting crop than the full
+  // 180° wide-angle — the owner's preferred first-load framing.
+  const [view, setView] = useState({ scale: 1.1, tx: 0, ty: 0 });
   const dragRef = useRef<{ x: number; y: number } | null>(null);
   const domeRef = useRef<SVGSVGElement | null>(null);
 
@@ -777,21 +774,6 @@ onReady: (event: any) => {            event.target.setVolume(71);
     utterance.onerror = () => setIsSpeaking(false);
     window.speechSynthesis.speak(utterance);
   };
-
-  // First-contact greeting: speaks KALI_GREETING aloud once, the first time
-  // this view mounts — not a real Kali/API response (there's no query, no
-  // fetch), just the literal placeholder text read aloud so voice output
-  // isn't silent before the user's first message. Ref-guarded (not state)
-  // so it can't re-fire on a re-render, and isSpeaking/onend above already
-  // give this the same "on while speaking, off once done" lifecycle as any
-  // other spoken response.
-  const hasGreetedRef = useRef(false);
-  useEffect(() => {
-    if (hasGreetedRef.current) return;
-    hasGreetedRef.current = true;
-    speakNarrative(KALI_GREETING);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   // Fires a real query at Kali and streams the response into narrativeText.
   // autoSpeak controls whether the complete answer is spoken once streaming
@@ -2204,7 +2186,7 @@ onReady: (event: any) => {            event.target.setVolume(71);
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') submitVoiceQuery();
                 }}
-                placeholder={isListening ? 'Listening…' : KALI_GREETING}
+                placeholder={isListening ? 'Listening…' : ''}
                 className="flex-1 min-w-0 text-[10px] font-mono placeholder-slate-500 bg-transparent outline-none"
                 style={{ color: LIGHTWORK_GREEN }}
               />
