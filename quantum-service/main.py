@@ -80,7 +80,15 @@ def run_circuit(payload: CircuitRequest, x_api_key: str | None = Header(default=
 # Unlike /run-circuit, this is NOT behind QUANTUM_SERVICE_API_KEY: it
 # executes no user-supplied code and exposes no secret, so it's safe for
 # the frontend to open directly from the browser.
-TICK_INTERVAL_SEC = 1.5
+#
+# 1.5s originally felt jittery on the HUD even though the underlying
+# attitude drift per tick is small (see AttitudeSolverSession's
+# TRACKING_DRIFT_DEG) — at a human glance, a fast tick rate reads as
+# "bouncing" even when each individual step is tiny. Slowing this to 2.5s
+# is a cosmetic/UX change only: it does not touch star-ID, RSO rejection,
+# or the Wahba solve, and the data at each tick is exactly as real as
+# before.
+TICK_INTERVAL_SEC = 2.5
 
 
 @app.websocket("/ws/attitude")

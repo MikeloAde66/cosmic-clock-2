@@ -60,11 +60,34 @@ export const AttitudeCmosPanel: React.FC<AttitudeCmosPanelProps> = ({ tick, conn
               const y = toPercent(d.y);
               if (x < -2 || x > 102 || y < -2 || y > 102) return null;
               const color = d.isRso ? '#f87171' : d.label ? '#22d3ee' : '#94a3b8';
+              // Each tick is a fresh, independent solve (see
+              // attitude_solver.py) — the position/color/label here are
+              // exactly what that tick computed, never interpolated or
+              // invented. This transition only eases *how the UI displays*
+              // the jump from the previous tick's values to this one, the
+              // same way a car's speedometer needle eases to a new real
+              // reading instead of snapping to it; it doesn't change what
+              // was measured.
+              const dotTransition = 'cx 1.6s ease, cy 1.6s ease, r 0.4s ease, fill 0.5s ease';
+              const textTransition = 'x 1.6s ease, y 1.6s ease, opacity 0.4s ease';
               return (
                 <g key={i}>
-                  <circle cx={x} cy={y} r={d.label || d.isRso ? 1.4 : 0.9} fill={color} />
+                  <circle
+                    cx={x}
+                    cy={y}
+                    r={d.label || d.isRso ? 1.4 : 0.9}
+                    fill={color}
+                    style={{ transition: dotTransition }}
+                  />
                   {(d.label || d.isRso) && (
-                    <text x={x + 2} y={y - 1.5} fontSize={2.6} fontFamily="monospace" fill={color}>
+                    <text
+                      x={x + 2}
+                      y={y - 1.5}
+                      fontSize={2.6}
+                      fontFamily="monospace"
+                      fill={color}
+                      style={{ transition: textTransition }}
+                    >
                       {d.isRso ? 'RSO' : `${d.label} ${Math.round(d.confidence * 100)}%`}
                     </text>
                   )}

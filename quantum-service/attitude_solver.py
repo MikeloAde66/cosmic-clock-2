@@ -288,7 +288,12 @@ class AttitudeSolverSession:
         # catching a faint RSO streak, mirroring a real gain/threshold
         # trade-off rather than being purely cosmetic.
         noise_px = 2.5 * (1.3 - self.sensor_gain)
-        include_rso = random.random() < (0.15 + 0.25 * self.sensor_gain)
+        # Lowered from (0.15 + 0.25*gain) — at the old rate an RSO streak
+        # had roughly a coin-flip's chance of appearing on any given tick,
+        # which read as the whole overlay flickering rather than as an
+        # occasional, meaningful event. Still a real roll against a real
+        # probability each tick, just a rarer one.
+        include_rso = random.random() < (0.06 + 0.12 * self.sensor_gain)
 
         detections, _truth = generate_frame(rot, noise_px, include_rso)
         detections = reject_rso(detections) + [d for d in detections if d.is_rso]
