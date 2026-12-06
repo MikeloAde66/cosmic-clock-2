@@ -1398,7 +1398,24 @@ onReady: (event: any) => {            event.target.setVolume(71);
             can't both fit a phone's width. */}
         <div className="flex flex-col items-start gap-4 lg:flex-row">
         {(skyViewMode === 'RADAR' || skyViewMode === 'SPLIT') && (
-        <div className={skyViewMode === 'SPLIT' ? 'w-full lg:flex-1 lg:min-w-0' : 'w-full'}>
+        <div
+          // Capped to a fraction of the viewport's own height, not just
+          // width — every element inside this wrapper (bezel ring, housing,
+          // dome) is nested at 100% of its parent's width with no cap of
+          // its own, so constraining the outermost box here is what keeps
+          // all of them shrinking together and staying concentric, instead
+          // of the dome shrinking while the bezel ring around it stays
+          // full-width. Previously uncapped, so on a wide-but-short window
+          // the dome grew as wide as the content column regardless of how
+          // little vertical room was actually left for it, pushing the
+          // controls/legend/Ask-Kali bar below it off-screen. mx-auto
+          // centers it now that it's no longer always full column width.
+          className={
+            skyViewMode === 'SPLIT'
+              ? 'w-full lg:flex-1 lg:min-w-0 mx-auto max-w-[30vh]'
+              : 'w-full mx-auto max-w-[30vh]'
+          }
+        >
         {/* Lens bezel — a stylized camera/telescope frame around the sky
             dome, not true photorealism (that needs a real photographed
             texture, which doesn't exist and can't be generated here). The
