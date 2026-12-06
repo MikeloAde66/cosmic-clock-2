@@ -327,7 +327,7 @@ export default function StarTrackerView({ onBack, onAskKali }: StarTrackerViewPr
   // Casual/Expert only change how much of the already-real data is shown
   // (plain description vs full RA/Dec/magnitude/rise-set readout) — no
   // separate data source, no simulated telemetry either mode.
-  const [hudMode, setHudMode] = useState<'casual' | 'expert'>('expert');
+  const [hudMode, setHudMode] = useState<'casual' | 'expert'>('casual');
   // Hover-only (not click-persisted like `selected` above) — which Messier
   // diamond currently has its dark-themed preview overlay showing.
   const [hoveredMessierId, setHoveredMessierId] = useState<string | null>(null);
@@ -363,7 +363,7 @@ export default function StarTrackerView({ onBack, onAskKali }: StarTrackerViewPr
   // Sky Maps default to 'OFF' on request -- the lens opens bare (no
   // catalog stars, just real Sun/Moon/planets/ISS) until the person
   // turns a sky-map mode on themselves.
-  const [skyFocusMode, setSkyFocusMode] = useState<SkyFocusMode>('OFF');
+  const [skyFocusMode, setSkyFocusMode] = useState<SkyFocusMode>('MESSIER');
 
   // Radar (the existing sky dome) vs. the real attitude-solver CMOS view
   // vs. both side by side. Defaults to Radar so nothing changes for
