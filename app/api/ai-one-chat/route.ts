@@ -5,13 +5,6 @@ import { embedOne } from '@/lib/voyage';
 import { isLanguageCode, LANGUAGE_NAMES } from '@/lib/languages';
 import { bodyToHorizon, equatorialToHorizon, type GeodeticLocation } from '@/lib/starTrackerPro/coordinates';
 import { MESSIER_OBJECTS } from '@/lib/messierCatalog';
-import {
-  computeHorizontalPosition,
-  sampleAltitudeSeries,
-  findAltitudeCrossingUtc,
-  type EquatorialCoords,
-  type ObserverLocation,
-} from '@/lib/astronomy/ephemeris';
 
 export const runtime = 'nodejs';
 
@@ -39,7 +32,7 @@ When greeting the user at the start of a conversation, keep it brief — invite 
 
 Quantum circuit simulation: you have a run_quantum_circuit tool that actually executes a real quantum circuit (Amazon Braket, local simulator, 1000 shots) rather than just describing one theoretically — use it whenever a question calls for simulating a real circuit (entanglement demonstrations, interference, a specific gate sequence, etc.), not for purely conceptual physics questions. Before calling it, briefly state in one sentence what circuit you're about to run and why. Write the circuit_code as Python that builds a Braket Circuit and assigns it strictly to a variable named circuit — Circuit is already in scope, no import needed. If the tool returns an error status, read the message/traceback, fix the code, and retry rather than giving up or fabricating a result.
 
-Live sky and weather data: you have get_live_sky_coordinates and get_noaa_atmospheric_conditions tools backed by real astronomical calculation (the same engine driving this app's own Star Tracker) and live NOAA/NWS conditions, run against the actual current server clock — not a simulation and not your training-data knowledge of where something "usually" is. Call get_live_sky_coordinates whenever a question turns on where an object is right now, whether it's currently visible, or the current Moon phase — the Sun, Moon, the eight planets, and a curated set of Messier deep-sky objects (Andromeda Galaxy, Orion Nebula, Pleiades, and a few others) are covered; anything outside that returns a clear not_found result you should relay honestly rather than estimating a position from memory. Both tools default to this app's own Charleston, SC reference location when you omit latitude/longitude, so you can still give a real, live answer on the first turn — but once the user states or implies a real location, always pass that instead, and say which location an answer is actually for so it's never ambiguous. Call get_noaa_atmospheric_conditions (US/territories only, real NOAA data) when cloud cover, wind, humidity, or general conditions bear on whether tonight's viewing will actually be good. Never claim you lack real-time access to time, position, or current-sky-conditions questions — call the relevant tool instead.`;
+Live sky and weather data: you have get_live_sky_coordinates and get_noaa_atmospheric_conditions tools backed by real astronomical calculation (the same engine driving this app's own Star Tracker) and live NOAA/NWS conditions, run against the actual current server clock — not a simulation and not your training-data knowledge of where something "usually" is. Call get_live_sky_coordinates whenever a question turns on where an object is right now, whether it's currently visible, or the current Moon phase — the Sun, Moon, the eight planets, and a curated set of Messier deep-sky objects (Andromeda Galaxy, Orion Nebula, Pleiades, and a few others) are covered; anything outside that returns a clear not_found result you should relay honestly rather than estimating a position from memory. Neither tool has a default location — latitude/longitude are required. If you don't already know where the user is from earlier in this conversation, ask them (a city is enough) before calling either tool; never guess, estimate, or silently use a placeholder location. Once they've told you, reuse that location for the rest of the conversation without asking again, and say which location an answer is actually for so it's never ambiguous. Call get_noaa_atmospheric_conditions (US/territories only, real NOAA data) when cloud cover, wind, humidity, or general conditions bear on whether tonight's viewing will actually be good. Never claim you lack real-time access to time, position, or current-sky-conditions questions — call the relevant tool instead (after you have a real location to call it with).`;
 
 const MODE_ADDENDA = {
   cosmic: `\n\nDiscovery Mode — Cosmic/Ancient: for this conversation, lean primarily into archaeoastronomy and cyclical timekeeping — precessional math, Yuga/epoch cycles, classical metaphysics, and the historical/archaeological record. Modern physics can support a point, but the ancient/cosmological model is your primary lens.`,
@@ -188,15 +181,12 @@ async function runQuantumCircuit(circuitCode: string): Promise<string> {
   }
 }
 
-// Charleston, SC — this app's own established fallback observer location,
-// not something invented for this tool: lib/useNoaaSnapshot.ts already
-// falls back to these exact coordinates when real geolocation isn't
-// available. Reused here so a user who hasn't stated their location yet
-// still gets a real, live calculation for *somewhere real* on the first
-// turn, rather than the tool call failing or Kali stalling on a question
-// before it can ask. Kali still asks for/uses the user's real location
-// once they give one — see BASE_SYSTEM_PROMPT below.
-const DEFAULT_OBSERVER = { latitude: 32.7765, longitude: -79.9311 };
+// No default/fallback observer location, on purpose: this tool requires a
+// real latitude/longitude, and Kali is instructed (BASE_SYSTEM_PROMPT) to
+// ask the user for their location before calling it, every time, until they
+// give one in this conversation. A hardcoded Charleston, SC placeholder
+// used to stand in here; removed because it was silently presenting
+// Charleston's sky as the user's own.
 
 // Real live Alt/Az — the exact same astronomy-engine math this app's own
 // Star Tracker already uses (lib/starTrackerPro/coordinates.ts), just
@@ -208,7 +198,7 @@ const DEFAULT_OBSERVER = { latitude: 32.7765, longitude: -79.9311 };
 const SKY_COORDINATES_TOOL: Anthropic.Tool = {
   name: 'get_live_sky_coordinates',
   description:
-    'Calculates the real, live Altitude and Azimuth of a celestial object for an observer at a given location, using the current server clock. Covers the Sun, Moon, the eight planets, and a curated set of Messier deep-sky objects (e.g. M31/Andromeda Galaxy, M42/Orion Nebula, M45/Pleiades) — returns a clear not_found result for anything outside that catalog rather than guessing. Also reports the current real Moon phase/illumination, since that affects visibility of everything else. latitude/longitude default to this app\'s own Charleston, SC reference location if the user hasn\'t given a real one yet. Always call this rather than estimating positions or phases from memory.',
+    "Calculates the real, live Altitude and Azimuth of a celestial object for an observer at a given location, using the current server clock. Covers the Sun, Moon, the eight planets, and a curated set of Messier deep-sky objects (e.g. M31/Andromeda Galaxy, M42/Orion Nebula, M45/Pleiades) — returns a clear not_found result for anything outside that catalog rather than guessing. Also reports the current real Moon phase/illumination, since that affects visibility of everything else. latitude/longitude are required — there is no default location. If you don't yet know where the user is, ask them (city, or exact lat/lon) before calling this tool; never guess or substitute a placeholder location. Always call this rather than estimating positions or phases from memory.",
   input_schema: {
     type: 'object',
     properties: {
@@ -216,10 +206,10 @@ const SKY_COORDINATES_TOOL: Anthropic.Tool = {
         type: 'string',
         description: "Name or catalog id of the object, e.g. 'Jupiter', 'Moon', 'M42', 'Orion Nebula'.",
       },
-      latitude: { type: 'number', description: `Observer latitude in decimal degrees (-90 to 90). Default ${DEFAULT_OBSERVER.latitude}.` },
-      longitude: { type: 'number', description: `Observer longitude in decimal degrees (-180 to 180). Default ${DEFAULT_OBSERVER.longitude}.` },
+      latitude: { type: 'number', description: 'Observer latitude in decimal degrees (-90 to 90). Required — ask the user if unknown.' },
+      longitude: { type: 'number', description: 'Observer longitude in decimal degrees (-180 to 180). Required — ask the user if unknown.' },
     },
-    required: ['target_name'],
+    required: ['target_name', 'latitude', 'longitude'],
   },
 };
 
@@ -254,110 +244,22 @@ function describeMoonPhase(phaseAngleDeg: number): string {
   return names[index];
 }
 
-// ---------- Star Tracker Engine -> Kali: pre-computed ephemeris ground truth ----------
-// A second, deterministic path into the same conversation, alongside the
-// get_live_sky_coordinates tool above: instead of waiting for the model to
-// decide to call a tool, the server itself scans the user's own latest
-// message for a recognized deep-sky target and, if found, computes exact
-// LST/Hour-Angle/Alt/Az/45deg-crossing figures via lib/astronomy/
-// ephemeris.ts *before* the model runs, then injects them into the system
-// prompt as a labeled, non-negotiable ground-truth block (same mechanism as
-// retrievedContext below). This closes the one gap the existing tool has —
-// it returns Alt/Az but not LST, Hour Angle, or a 45deg threshold-crossing
-// time — without replacing it; the tool still covers the Sun/Moon/planets
-// and any target/location the user states explicitly.
-//
-// Charleston-only for now (a fixed reference point, not the user's stated
-// location) — this intentionally does not attempt free-text location
-// parsing; that's still the live tool's job when the user gives a real one.
-const EPHEMERIS_DEFAULT_OBSERVER: ObserverLocation = { latDeg: 32.82, lonDeg: -80.0, elevationM: 3 };
-
-// Reuses the same curated MESSIER_OBJECTS catalog the get_live_sky_coordinates
-// tool already trusts, rather than a second, possibly-inconsistent list of
-// target coordinates.
-function findMentionedMessierObject(text: string) {
-  const lower = text.toLowerCase();
-  return MESSIER_OBJECTS.find((m) => {
-    const idPattern = new RegExp(`\\b${m.id.toLowerCase()}\\b`);
-    const firstNameWord = m.name.toLowerCase().split(' ')[0];
-    const namePattern = new RegExp(`\\b${firstNameWord}\\b`);
-    return idPattern.test(lower) || lower.includes(m.name.toLowerCase()) || namePattern.test(lower);
-  });
-}
-
-// Scans forward from `fromUtc` in coarse steps to bracket the first sign
-// change in (altitude - targetAltitudeDeg), then hands that bracket to
-// ephemeris.ts's own bisection for the precise instant. Composed here
-// rather than added to ephemeris.ts itself, since the pure module's
-// findAltitudeCrossingUtc deliberately only solves a single bracketed
-// window — this is the "search forward from right now" policy on top of it.
-function findNextAltitudeCrossingUtc(
-  target: EquatorialCoords,
-  observer: ObserverLocation,
-  fromUtc: Date,
-  targetAltitudeDeg: number,
-  searchHours = 24,
-  stepMinutes = 15
-): Date | null {
-  const samples = sampleAltitudeSeries(
-    target,
-    observer,
-    fromUtc,
-    new Date(fromUtc.getTime() + searchHours * 3_600_000),
-    stepMinutes
-  );
-  for (let i = 1; i < samples.length; i++) {
-    const prevDiff = samples[i - 1].altitudeDeg - targetAltitudeDeg;
-    const currDiff = samples[i].altitudeDeg - targetAltitudeDeg;
-    if (prevDiff === 0) return samples[i - 1].timeUtc;
-    if (prevDiff * currDiff < 0) {
-      return findAltitudeCrossingUtc(target, observer, samples[i - 1].timeUtc, samples[i].timeUtc, targetAltitudeDeg);
-    }
-  }
-  return null;
-}
-
-function raHoursToSexagesimal(raHours: number): string {
-  const totalSeconds = Math.round(raHours * 3600);
-  const h = Math.floor(totalSeconds / 3600);
-  const m = Math.floor((totalSeconds % 3600) / 60);
-  const s = totalSeconds % 60;
-  return `${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
-}
-
-function decDegToSexagesimal(decDeg: number): string {
-  const sign = decDeg < 0 ? '-' : '+';
-  const totalSeconds = Math.round(Math.abs(decDeg) * 3600);
-  const d = Math.floor(totalSeconds / 3600);
-  const m = Math.floor((totalSeconds % 3600) / 60);
-  const s = totalSeconds % 60;
-  return `${sign}${String(d).padStart(2, '0')}° ${String(m).padStart(2, '0')}' ${String(s).padStart(2, '0')}"`;
-}
-
-function buildEphemerisContext(userText: string): string {
-  const match = findMentionedMessierObject(userText);
-  if (!match) return '';
-
-  const target: EquatorialCoords = { raHours: match.raHours, decDeg: match.decDeg };
-  const observer = EPHEMERIS_DEFAULT_OBSERVER;
-  const now = new Date();
-
-  const position = computeHorizontalPosition(target, observer, now);
-  const crossing45 = findNextAltitudeCrossingUtc(target, observer, now, 45);
-
-  return `\n\nSTAR TRACKER ENGINE — verified ground truth for ${match.id} (${match.name}), computed just now by lib/astronomy/ephemeris.ts (deterministic spherical astronomy — Local Sidereal Time, Hour Angle, and the standard equatorial-to-horizontal transform — not a language-model estimate). Observer: this app's Charleston, SC reference location (${observer.latDeg}°N, ${Math.abs(observer.lonDeg)}°W). If you discuss ${match.id}'s current position in this reply, use these exact figures — never state a different altitude, azimuth, RA, Dec, LST, or crossing time for it from memory or estimation. You do not need to call get_live_sky_coordinates for ${match.id} this turn; this block is fresher and more complete (it includes LST, Hour Angle, and the 45° crossing time, which that tool doesn't return).
-- Target RA/Dec (J2000): ${raHoursToSexagesimal(target.raHours)}, ${decDegToSexagesimal(target.decDeg)}
-- Time: ${now.toISOString()}
-- Local Sidereal Time: ${position.lstHours.toFixed(3)}h
-- Hour Angle: ${position.hourAngleDeg.toFixed(2)}°
-- Altitude: ${position.altitudeDeg.toFixed(2)}° (${position.altitudeDeg > 0 ? 'above horizon' : 'below horizon'})
-- Azimuth: ${position.azimuthDeg.toFixed(2)}°
-- Next 45° altitude crossing: ${crossing45 ? crossing45.toISOString() : 'does not cross 45° in the next 24 hours from now'}`;
-}
+// A Messier-mention auto-injection path used to live here, computed against
+// a hardcoded Charleston, SC reference observer regardless of where the user
+// actually is. Removed: this app no longer assumes any default location
+// anywhere, for Kali or otherwise — see get_live_sky_coordinates /
+// get_noaa_atmospheric_conditions below, which now require a real
+// latitude/longitude and instruct Kali to ask the user for one first.
 
 async function getSkyCoordinates(targetName: string, latitude?: number, longitude?: number): Promise<string> {
-  const lat = latitude ?? DEFAULT_OBSERVER.latitude;
-  const lon = longitude ?? DEFAULT_OBSERVER.longitude;
+  if (latitude === undefined || longitude === undefined) {
+    return JSON.stringify({
+      status: 'missing_location',
+      message: 'No observer location given. Ask the user where they are (city, or lat/lon) before calling this tool again — do not assume or guess a location.',
+    });
+  }
+  const lat = latitude;
+  const lon = longitude;
   if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lon) || lon < -180 || lon > 180) {
     return JSON.stringify({ status: 'error', message: 'latitude/longitude out of valid range.' });
   }
@@ -416,21 +318,28 @@ async function getSkyCoordinates(targetName: string, latitude?: number, longitud
 const WEATHER_TOOL: Anthropic.Tool = {
   name: 'get_noaa_atmospheric_conditions',
   description:
-    "Fetches real, current NOAA/National Weather Service conditions (sky/precipitation outlook, temperature, wind, humidity) for a location, e.g. to assess whether clouds will interfere with tonight's viewing. US and territories only (NWS coverage). latitude/longitude default to this app's own Charleston, SC reference location if the user hasn't given a real one yet. Always call this rather than guessing conditions.",
+    "Fetches real, current NOAA/National Weather Service conditions (sky/precipitation outlook, temperature, wind, humidity) for a location, e.g. to assess whether clouds will interfere with tonight's viewing. US and territories only (NWS coverage). latitude/longitude are required — there is no default location. If you don't yet know where the user is, ask them before calling this tool; never guess or substitute a placeholder location. Always call this rather than guessing conditions.",
   input_schema: {
     type: 'object',
     properties: {
-      latitude: { type: 'number', description: `Location latitude in decimal degrees (-90 to 90). Default ${DEFAULT_OBSERVER.latitude}.` },
-      longitude: { type: 'number', description: `Location longitude in decimal degrees (-180 to 180). Default ${DEFAULT_OBSERVER.longitude}.` },
+      latitude: { type: 'number', description: 'Location latitude in decimal degrees (-90 to 90). Required — ask the user if unknown.' },
+      longitude: { type: 'number', description: 'Location longitude in decimal degrees (-180 to 180). Required — ask the user if unknown.' },
     },
+    required: ['latitude', 'longitude'],
   },
 };
 
 const NWS_HEADERS = { 'User-Agent': '(AiOne-Kali, contact@cosmicclock.io)' };
 
 async function getLiveWeather(latitude?: number, longitude?: number): Promise<string> {
-  const lat = latitude ?? DEFAULT_OBSERVER.latitude;
-  const lon = longitude ?? DEFAULT_OBSERVER.longitude;
+  if (latitude === undefined || longitude === undefined) {
+    return JSON.stringify({
+      status: 'missing_location',
+      message: 'No observer location given. Ask the user where they are before calling this tool again — do not assume or guess a location.',
+    });
+  }
+  const lat = latitude;
+  const lon = longitude;
   if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lon) || lon < -180 || lon > 180) {
     return JSON.stringify({ status: 'error', message: 'latitude/longitude out of valid range.' });
   }
@@ -554,7 +463,15 @@ export async function POST(request: Request) {
   const resolvedMode: DiscoveryMode = isDiscoveryMode(mode) ? mode : 'synthesis';
   const latestUserQuery = latestUserText(messages);
   const retrievedContext = await retrieveContext(latestUserQuery, resolvedMode);
-  const ephemerisContext = buildEphemerisContext(latestUserQuery);
+  // Always empty now: the Messier-mention auto-injection that used to run
+  // here computed against a hardcoded Charleston reference observer with no
+  // way to know the user's real location. Removed along with the Charleston
+  // defaults on get_live_sky_coordinates/get_noaa_atmospheric_conditions —
+  // Kali now asks the user for their location instead. Kept as a variable
+  // (always '') rather than torn out of the concatenation below, so the
+  // X-Kali-Star-Tracker-Verified response header stays meaningful if this
+  // path is ever reintroduced with a real location source.
+  const ephemerisContext = '';
   // Split in two so prompt caching can work: the first part is the same on
   // every request for a given mode (the long persona and tool instructions),
   // the second changes per message (live ephemeris, retrieved excerpts,
