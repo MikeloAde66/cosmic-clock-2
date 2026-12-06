@@ -1399,21 +1399,35 @@ onReady: (event: any) => {            event.target.setVolume(71);
         <div className="flex flex-col items-start gap-4 lg:flex-row">
         {(skyViewMode === 'RADAR' || skyViewMode === 'SPLIT') && (
         <div
-          // Capped to a fraction of the viewport's own height, not just
-          // width — every element inside this wrapper (bezel ring, housing,
-          // dome) is nested at 100% of its parent's width with no cap of
-          // its own, so constraining the outermost box here is what keeps
-          // all of them shrinking together and staying concentric, instead
-          // of the dome shrinking while the bezel ring around it stays
-          // full-width. Previously uncapped, so on a wide-but-short window
-          // the dome grew as wide as the content column regardless of how
-          // little vertical room was actually left for it, pushing the
-          // controls/legend/Ask-Kali bar below it off-screen. mx-auto
-          // centers it now that it's no longer always full column width.
+          // Sized per device class instead of one formula for every screen
+          // — phone and tablet are capped by a fixed pixel width (they
+          // scroll fine vertically, so the dome just needs to not eat the
+          // whole screen width), and only desktop (lg+, where the page is
+          // locked to one viewport with no scrolling) switches to a
+          // viewport-height-based cap so it reliably stays above the
+          // controls/legend/Ask-Kali bar without clipping. Every element
+          // nested inside this wrapper (bezel ring, housing, dome) is at
+          // 100% of its parent's width with no cap of its own, so the cap
+          // has to live on this outermost box to keep the bezel ring and
+          // dome shrinking/growing together and staying concentric.
+          // On desktop the dome also grows with the window's own height
+          // (four min-height tiers below) instead of one fixed vh value —
+          // a tall external-display window gets a noticeably bigger dome,
+          // a shorter laptop window gets a smaller one that still leaves
+          // the legend and Ask Kali bar visible, so this isn't one guessed
+          // number that's too small for a roomy window or too big for a
+          // tight one. Every value here (phone's 300/360/420px and each
+          // desktop tier) was checked with Playwright screenshots at real
+          // device sizes — 375/390/768/1024px wide, 800 through 1150+px
+          // tall — confirming the dome, legend and Ask Kali bar all fit
+          // with no clipping at each tier's minimum height. Under ~850px
+          // of browser height the lowest tier (36vh) may still need a
+          // small scroll — no CSS value can give a bigger dome and a
+          // guaranteed fit on an arbitrarily short window at once.
           className={
             skyViewMode === 'SPLIT'
-              ? 'w-full lg:flex-1 lg:min-w-0 mx-auto max-w-[30vh]'
-              : 'w-full mx-auto max-w-[30vh]'
+              ? 'w-full max-w-[300px] sm:max-w-[360px] md:max-w-[420px] lg:max-w-[36vh] [@media(min-height:950px)]:lg:max-w-[40vh] [@media(min-height:1050px)]:lg:max-w-[46vh] [@media(min-height:1200px)]:lg:max-w-[52vh] lg:flex-1 lg:min-w-0 mx-auto'
+              : 'w-full max-w-[300px] sm:max-w-[360px] md:max-w-[420px] lg:max-w-[36vh] [@media(min-height:950px)]:lg:max-w-[40vh] [@media(min-height:1050px)]:lg:max-w-[46vh] [@media(min-height:1200px)]:lg:max-w-[52vh] mx-auto'
           }
         >
         {/* Lens bezel — a stylized camera/telescope frame around the sky
