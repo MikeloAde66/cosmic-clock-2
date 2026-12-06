@@ -29,6 +29,14 @@ function scrollToStackSection(tab: string) {
 // Hand-picked scatter of position/size/duration/delay so the dots read as
 // independent, slow, randomly-timed twinkles rather than one uniform pulse,
 // without reshuffling on every re-render.
+//
+// Paused on request (2026-12-06): the Star Tracker background is plain
+// black for now (see the wrapper div below) while this night-sky/drift/
+// sparkle treatment is saved for reuse elsewhere later. Left this array,
+// the .star-tracker-drift-layer/.star-tracker-sparkle-layer CSS in
+// globals.css, and the photo at public/star-tracker/night-sky-background.png
+// all in place and untouched -- nothing here was deleted, just unplugged.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept for reuse, see comment above
 const STAR_TRACKER_SPARKLES = [
   { top: '8%', left: '14%', size: 2, dur: 7, delay: 0, peak: 0.9 },
   { top: '22%', left: '68%', size: 1.5, dur: 9, delay: 1.5, peak: 0.7 },
@@ -646,53 +654,28 @@ useContextMenuShare();
           OrbitControls (rotateEnabled, full-screen, no pointer-events-none
           on its wrapper) was capturing touch-drag gestures on iPad/iPhone
           before they ever reached the actual HUD -- that's what "fighting
-          the screen" was. The background behind this view is now a plain,
-          static CSS background-image (the provided night-sky photo,
-          public/star-tracker/night-sky-background.png) on this wrapper div
-          -- not a canvas, not interactive, nothing that can capture a
-          touch event, so the original touch-bug fix still holds.
-          StarTrackerView itself stays transparent/pointer-events-none by
-          design (see that component), so everything in it -- bezel, HUD,
-          panels -- sits visually on top of this image. Source photo is
-          474x316, well under viewport resolution, so it'll look soft when
-          stretched to cover a large screen; swap in a higher-res version
-          at the same path if that matters. onAskKali omitted, same as the
-          standalone /star-tracker route — no real "hand off to Kali chat"
-          integration point exists at this call site yet.
+          the screen" was.
 
-          Two CSS-only motion layers sit between the photo and
-          StarTrackerView: .star-tracker-drift-layer (a tiled star field
-          panned slowly via background-position) and
-          .star-tracker-sparkle-layer (a handful of individually-timed
-          twinkling dots, positions in STAR_TRACKER_SPARKLES above). Both
-          are pointer-events-none and purely CSS (see globals.css) -- no
-          canvas/WebGL, so neither can reintroduce the old touch-drag bug
-          described above. */}
+          Background paused on request (2026-12-06): this view was using a
+          static CSS background-image (the night-sky photo at
+          public/star-tracker/night-sky-background.png) plus two CSS-only
+          motion layers, .star-tracker-drift-layer (a tiled star field
+          panned via background-position) and .star-tracker-sparkle-layer
+          (individually-timed twinkling dots, positions in
+          STAR_TRACKER_SPARKLES above). The owner wants that background
+          reserved for another place in the app and this view plain black
+          for now, so all three are unplugged below -- not deleted: the
+          photo file, the two CSS classes in globals.css, and the sparkle
+          position data above are all still in place, ready to reattach
+          here or wire up elsewhere later. StarTrackerView itself stays
+          transparent/pointer-events-none by design (see that component),
+          so it still sits cleanly on plain black with nothing to change
+          there. onAskKali omitted, same as the standalone /star-tracker
+          route — no real "hand off to Kali chat" integration point exists
+          at this call site yet. */}
       <ISSFeedModal isOpen={isIssOpen} onClose={() => setIsIssOpen(false)} />
       {isStarTrackerOpen && (
-        <div
-          className="fixed inset-0 z-50 w-full h-screen overflow-hidden bg-black bg-cover bg-center"
-          style={{ backgroundImage: 'url(/star-tracker/night-sky-background.png)' }}
-        >
-          <div className="star-tracker-drift-layer" />
-          <div className="star-tracker-sparkle-layer">
-            {STAR_TRACKER_SPARKLES.map((s, i) => (
-              <span
-                key={i}
-                className="star-tracker-sparkle"
-                style={
-                  {
-                    top: s.top,
-                    left: s.left,
-                    '--size': `${s.size}px`,
-                    '--dur': `${s.dur}s`,
-                    '--delay': `${s.delay}s`,
-                    '--peak': s.peak,
-                  } as React.CSSProperties
-                }
-              />
-            ))}
-          </div>
+        <div className="fixed inset-0 z-50 w-full h-screen overflow-hidden bg-black">
           <StarTrackerView onBack={() => setIsStarTrackerOpen(false)} />
         </div>
       )}
